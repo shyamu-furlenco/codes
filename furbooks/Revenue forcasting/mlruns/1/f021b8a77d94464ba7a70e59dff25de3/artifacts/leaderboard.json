@@ -1,0 +1,16 @@
+[
+  {
+    "model": "prophet",
+    "mape": 0.6417,
+    "mae": 448463.76,
+    "passes": true,
+    "n_months": 3
+  },
+  {
+    "model": "lgbm",
+    "mape": 0.6497,
+    "mae": 448533.43,
+    "passes": true,
+    "n_months": 3
+  }
+]

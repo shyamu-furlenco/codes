@@ -1,0 +1,25 @@
+redshift:
+  dsn: "postgresql://analytics_usr:Isk7T8Jwv3vFjwoTqPlMhFoPbnwfwq3AiV@almighty-evolve-gold.cu7ssmcznz75.ap-south-1.redshift.amazonaws.com:5439/almighty-evolve"
+
+schemas:
+  furbooks: furbooks_evolve
+  sms: order_management_systems_evolve
+
+tables:
+  revenue_recognitions: furbooks_evolve.revenue_recognitions
+  renewals: order_management_systems_evolve.renewals
+  orders: order_management_systems_evolve.orders
+
+output:
+  # local: writes parquet; Databricks: writes Delta table
+  local_path: "outputs/forecasts"
+  delta_table: "analytics.unlmtd_revenue_forecast"
+  forecast_schema:
+    - forecast_run_date
+    - vertical
+    - target_month
+    - predicted_mrr
+    - model_name
+    - mape_val
+    - lower_bound
+    - upper_bound

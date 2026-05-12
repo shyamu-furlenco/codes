@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Swap Credit Split Calculator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+
+  .page { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+
+  h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #666; margin-bottom: 28px; }
+
+  /* ── Input Panel ── */
+  .panel { background: #fff; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .panel-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #888; margin-bottom: 16px; }
+
+  .input-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: #555; font-weight: 500; }
+  input[type=number], input[type=text] {
+    border: 1px solid #dde; border-radius: 7px; padding: 8px 10px;
+    font-size: 14px; width: 100%; color: #111;
+    transition: border-color .15s;
+  }
+  input:focus { outline: none; border-color: #5b6af5; }
+  input[readonly] { background: #f8f8fc; color: #555; }
+
+  .tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; margin-left: 4px; vertical-align: middle; }
+  .tag-item { background: #e8f0fe; color: #3a56d4; }
+  .tag-vas  { background: #fce8f3; color: #b5367a; }
+  .tag-out  { background: #e6f4ea; color: #1e7e34; }
+
+  /* ── Views ── */
+  .views { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  @media (max-width: 640px) { .views { grid-template-columns: 1fr; } }
+
+  .view-card { background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .view-card h2 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .view-card .desc { font-size: 12px; color: #888; margin-bottom: 18px; }
+
+  .entity-row { margin-bottom: 14px; }
+  .entity-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .entity-label .name { color: #333; }
+  .entity-label .amount { color: #111; }
+
+  .bar-wrap { height: 20px; background: #eef0f8; border-radius: 6px; overflow: hidden; display: flex; }
+  .bar-credit { background: #5b6af5; height: 100%; transition: width .4s ease; display: flex; align-items: center; justify-content: center; }
+  .bar-cash   { background: #22c55e; height: 100%; transition: width .4s ease; display: flex; align-items: center; justify-content: center; }
+  .bar-label  { font-size: 10px; color: #fff; font-weight: 600; padding: 0 5px; white-space: nowrap; overflow: hidden; }
+
+  .bar-legend { display: flex; gap: 14px; margin-top: 6px; }
+  .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+  .sub-row { display: flex; justify-content: space-between; font-size: 11px; color: #777; margin-top: 3px; }
+  .sub-row .highlight { color: #5b6af5; font-weight: 600; }
+  .sub-row .highlight-green { color: #16a34a; font-weight: 600; }
+
+  .divider { border: none; border-top: 1px dashed #e0e0f0; margin: 12px 0; }
+
+  .monthly-box { background: #f5f6ff; border-radius: 8px; padding: 12px; margin-top: 14px; }
+  .monthly-box .label { font-size: 11px; color: #888; }
+  .monthly-box .value { font-size: 20px; font-weight: 700; color: #3a4de8; }
+  .monthly-box .sub  { font-size: 11px; color: #666; margin-top: 2px; }
+
+  /* ── Reconciliation ── */
+  .recon { background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 20px; }
+  .recon h2 { font-size: 14px; font-weight: 700; margin-bottom: 14px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .05em; padding: 6px 10px; border-bottom: 1px solid #eee; }
+  td { padding: 9px 10px; border-bottom: 1px solid #f2f2f8; }
+  tr:last-child td { border-bottom: none; }
+  .td-right { text-align: right; }
+  .td-diff  { text-align: right; font-weight: 700; }
+  .td-diff.pos { color: #e03e3e; }
+  .td-diff.neg { color: #16a34a; }
+  .td-diff.zero{ color: #888; }
+  .total-row td { font-weight: 700; background: #f8f9ff; }
+
+  /* ── Why block ── */
+  .why-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 16px; margin-top: 0; }
+  .why-box .why-title { font-size: 12px; font-weight: 700; color: #92400e; margin-bottom: 8px; }
+  .why-box p { font-size: 12px; color: #78350f; line-height: 1.6; }
+  .why-box code { background: #fef3c7; padding: 1px 5px; border-radius: 4px; font-family: monospace; }
+
+  .calc-btn { margin-top: 16px; background: #5b6af5; color: #fff; border: none; border-radius: 8px; padding: 10px 22px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .calc-btn:hover { background: #4757e0; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
+  .badge-blue { background: #e8f0fe; color: #3a56d4; }
+  .badge-green { background: #e6f4ea; color: #1e7e34; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Swap Credit Split Calculator</h1>
+  <p class="subtitle">Compares how carry-forward credit is distributed — Checkout Orchestrator view vs. Gringotts/Furbooks view</p>
+
+  <!-- Input Panel -->
+  <div class="panel">
+    <div class="panel-title">Swap Inputs</div>
+    <div class="input-grid">
+      <label>
+        Carry-Forward Credit (₹)
+        <input type="number" id="carryForward" value="567.84" step="0.01" oninput="calc()">
+      </label>
+      <label>
+        Remaining Months
+        <input type="number" id="remainingMonths" value="3" min="1" max="24" oninput="calc()">
+      </label>
+      <label>
+        Item: Catalog Price 3-mo (₹) <span class="tag tag-item">ITEM</span>
+        <input type="number" id="itemCatalogPrice" value="807" step="0.01" oninput="calc()">
+      </label>
+      <label>
+        Item: Cash Paid 3-mo (₹) <span class="tag tag-item">ITEM</span>
+        <input type="number" id="itemCashPaid" value="554.49" step="0.01" oninput="calc()">
+      </label>
+      <label>
+        VAS: Catalog Price (₹) <span class="tag tag-vas">VAS</span>
+        <input type="number" id="vasCatalogPrice" value="345.04" step="0.01" oninput="calc()">
+      </label>
+      <label>
+        VAS: Cash Paid (₹) <span class="tag tag-vas">VAS</span>
+        <input type="number" id="vasCashPaid" value="237.08" step="0.01" oninput="calc()">
+      </label>
+      <label>
+        GST Rate (%)
+        <input type="number" id="gstRate" value="18" step="0.5" oninput="calc()">
+      </label>
+    </div>
+  </div>
+
+  <!-- Two Views -->
+  <div class="views">
+
+    <!-- Checkout View -->
+    <div class="view-card">
+      <h2>Checkout Orchestrator View</h2>
+      <p class="desc">Distributes credit proportionally by catalog price — for UI display only.</p>
+
+      <div class="entity-row" id="co-item-row">
+        <div class="entity-label">
+          <span class="name">Item <span class="tag tag-item">ITEM</span></span>
+          <span class="amount" id="co-item-total">—</span>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-credit" id="co-item-credit-bar"><span class="bar-label" id="co-item-credit-label"></span></div>
+          <div class="bar-cash" id="co-item-cash-bar"><span class="bar-label" id="co-item-cash-label"></span></div>
+        </div>
+        <div class="sub-row">
+          <span>Credit: <span class="highlight" id="co-item-credit">—</span></span>
+          <span>Cash: <span class="highlight-green" id="co-item-cash">—</span></span>
+        </div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-label">
+          <span class="name">VAS <span class="tag tag-vas">VAS</span></span>
+          <span class="amount" id="co-vas-total">—</span>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-credit" id="co-vas-credit-bar"><span class="bar-label" id="co-vas-credit-label"></span></div>
+          <div class="bar-cash" id="co-vas-cash-bar"><span class="bar-label" id="co-vas-cash-label"></span></div>
+        </div>
+        <div class="sub-row">
+          <span>Credit: <span class="highlight" id="co-vas-credit">—</span></span>
+          <span>Cash: <span class="highlight-green" id="co-vas-cash">—</span></span>
+        </div>
+      </div>
+
+      <div class="bar-legend">
+        <span><span class="legend-dot" style="background:#5b6af5"></span><span style="font-size:11px;color:#555">Credit</span></span>
+        <span><span class="legend-dot" style="background:#22c55e"></span><span style="font-size:11px;color:#555">Cash</span></span>
+      </div>
+
+      <hr class="divider">
+      <div class="monthly-box">
+        <div class="label">Item monthly cost (post-tax)</div>
+        <div class="value" id="co-monthly">—</div>
+        <div class="sub">= catalog price per month × (1 + GST)</div>
+      </div>
+    </div>
+
+    <!-- Furbooks View -->
+    <div class="view-card">
+      <h2>Gringotts / Furbooks View</h2>
+      <p class="desc">All carry-forward goes to subscription cycles. VAS settled fully in cash.</p>
+
+      <div class="entity-row">
+        <div class="entity-label">
+          <span class="name">Item <span class="tag tag-item">ITEM</span></span>
+          <span class="amount" id="fb-item-total">—</span>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-credit" id="fb-item-credit-bar"><span class="bar-label" id="fb-item-credit-label"></span></div>
+          <div class="bar-cash" id="fb-item-cash-bar"><span class="bar-label" id="fb-item-cash-label"></span></div>
+        </div>
+        <div class="sub-row">
+          <span>Credit: <span class="highlight" id="fb-item-credit">—</span></span>
+          <span>Cash: <span class="highlight-green" id="fb-item-cash">—</span></span>
+        </div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-label">
+          <span class="name">VAS <span class="tag tag-vas">VAS</span></span>
+          <span class="amount" id="fb-vas-total">—</span>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-credit" id="fb-vas-credit-bar" style="width:0%"></div>
+          <div class="bar-cash" id="fb-vas-cash-bar" style="width:100%"><span class="bar-label" id="fb-vas-cash-label"></span></div>
+        </div>
+        <div class="sub-row">
+          <span>Credit: <span class="highlight">₹0</span></span>
+          <span>Cash: <span class="highlight-green" id="fb-vas-cash">—</span></span>
+        </div>
+      </div>
+
+      <div class="bar-legend">
+        <span><span class="legend-dot" style="background:#5b6af5"></span><span style="font-size:11px;color:#555">Credit</span></span>
+        <span><span class="legend-dot" style="background:#22c55e"></span><span style="font-size:11px;color:#555">Cash</span></span>
+      </div>
+
+      <hr class="divider">
+      <div class="monthly-box">
+        <div class="label">Item monthly cost (post-tax) — InvoiceCycle amount</div>
+        <div class="value" id="fb-monthly">—</div>
+        <div class="sub">= (total − VAS) ÷ remaining months</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reconciliation Table -->
+  <div class="recon">
+    <h2>Reconciliation — Why totals match but monthly amounts differ</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Entity</th>
+          <th class="td-right">Checkout Total</th>
+          <th class="td-right">Furbooks Total</th>
+          <th class="td-right">Difference</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Item (3 mo)</td>
+          <td class="td-right" id="r-co-item">—</td>
+          <td class="td-right" id="r-fb-item">—</td>
+          <td class="td-diff" id="r-diff-item">—</td>
+          <td id="r-reason-item" style="font-size:11px;color:#666">—</td>
+        </tr>
+        <tr>
+          <td>VAS (one-time)</td>
+          <td class="td-right" id="r-co-vas">—</td>
+          <td class="td-right" id="r-fb-vas">—</td>
+          <td class="td-diff" id="r-diff-vas">—</td>
+          <td style="font-size:11px;color:#666">VAS credit rerouted to item</td>
+        </tr>
+        <tr class="total-row">
+          <td>Grand Total</td>
+          <td class="td-right" id="r-co-total">—</td>
+          <td class="td-right" id="r-fb-total">—</td>
+          <td class="td-diff zero" id="r-diff-total">—</td>
+          <td style="font-size:11px;color:#888">Both views balance</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Why Box -->
+  <div class="why-box">
+    <div class="why-title">Why does this happen?</div>
+    <p>
+      The Checkout Orchestrator distributes carry-forward credit <em>proportionally</em> across all entities
+      (item + VAS) using the formula:
+      <code>creditShare = (catalogPrice / totalCatalogPrice) × totalCredits</code>.
+      This is a <strong>display calculation</strong> — it makes the UI breakdown look proportional.<br><br>
+      Gringotts (the payment service) records it differently: the VAS (swap fee) is a one-time charge
+      settled entirely in cash, and the full carry-forward flows into the recurring subscription cycles.
+      This is why Furbooks' <code>InvoiceCycle.monetaryComponents</code> shows a higher per-month amount —
+      it includes the VAS credit share absorbed into the item's monthly recognition.
+      <strong>Overall totals always reconcile</strong> because both systems process the same cash + credit pool.
+    </p>
+  </div>
+
+</div>
+
+<script>
+function r(v) { return Math.round(v * 100) / 100; }
+function fmt(v) { return '₹' + r(v).toFixed(2); }
+function pct(part, total) { return total > 0 ? (part / total * 100).toFixed(1) + '%' : '0%'; }
+
+function setBar(barId, labelId, widthPct, label) {
+  const bar = document.getElementById(barId);
+  const lbl = document.getElementById(labelId);
+  if (bar) bar.style.width = widthPct;
+  if (lbl) lbl.textContent = widthPct !== '0%' ? label : '';
+}
+
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function calc() {
+  const cf      = parseFloat(document.getElementById('carryForward').value) || 0;
+  const months  = parseInt(document.getElementById('remainingMonths').value) || 1;
+  const iCat    = parseFloat(document.getElementById('itemCatalogPrice').value) || 0;
+  const iCash   = parseFloat(document.getElementById('itemCashPaid').value) || 0;
+  const vCat    = parseFloat(document.getElementById('vasCatalogPrice').value) || 0;
+  const vCash   = parseFloat(document.getElementById('vasCashPaid').value) || 0;
+  const gst     = parseFloat(document.getElementById('gstRate').value) / 100 || 0;
+
+  const totalCat  = iCat + vCat;
+  const totalCash = iCash + vCash;
+  const grandTotal = cf + totalCash;
+
+  // ── Checkout View ──
+  const coItemCredit = totalCat > 0 ? r(iCat / totalCat * cf) : 0;
+  const coVasCredit  = totalCat > 0 ? r(vCat / totalCat * cf) : 0;
+  const coItemTotal  = r(coItemCredit + iCash);
+  const coVasTotal   = r(coVasCredit  + vCash);
+  // monthly catalog price × (1+gst)
+  const coMonthly    = r((iCat / months) * (1 + gst));
+
+  setText('co-item-credit', fmt(coItemCredit));
+  setText('co-item-cash',   fmt(iCash));
+  setText('co-item-total',  fmt(coItemTotal));
+  setText('co-vas-credit',  fmt(coVasCredit));
+  setText('co-vas-cash',    fmt(vCash));
+  setText('co-vas-total',   fmt(coVasTotal));
+  setText('co-monthly',     fmt(coMonthly) + '/mo');
+
+  const coItemCreditPct = pct(coItemCredit, coItemTotal);
+  const coItemCashPct   = pct(iCash, coItemTotal);
+  const coVasCreditPct  = pct(coVasCredit, coVasTotal);
+  const coVasCashPct    = pct(vCash, coVasTotal);
+
+  setBar('co-item-credit-bar', 'co-item-credit-label', coItemCreditPct, fmt(coItemCredit));
+  setBar('co-item-cash-bar',   'co-item-cash-label',   coItemCashPct,   fmt(iCash));
+  setBar('co-vas-credit-bar',  'co-vas-credit-label',  coVasCreditPct,  fmt(coVasCredit));
+  setBar('co-vas-cash-bar',    'co-vas-cash-label',    coVasCashPct,    fmt(vCash));
+
+  // ── Furbooks View ──
+  const fbVasTotal   = r(vCash);               // VAS: fully cash
+  const fbItemTotal  = r(grandTotal - fbVasTotal);
+  const fbItemCredit = r(cf);
+  const fbMonthly    = r(fbItemTotal / months);
+
+  setText('fb-item-credit', fmt(fbItemCredit));
+  setText('fb-item-cash',   fmt(iCash));
+  setText('fb-item-total',  fmt(fbItemTotal));
+  setText('fb-vas-cash',    fmt(fbVasTotal));
+  setText('fb-vas-total',   fmt(fbVasTotal));
+  setText('fb-monthly',     fmt(fbMonthly) + '/mo');
+
+  const fbItemCreditPct = pct(fbItemCredit, fbItemTotal);
+  const fbItemCashPct   = pct(iCash, fbItemTotal);
+
+  setBar('fb-item-credit-bar', 'fb-item-credit-label', fbItemCreditPct, fmt(fbItemCredit));
+  setBar('fb-item-cash-bar',   'fb-item-cash-label',   fbItemCashPct,   fmt(iCash));
+  setBar('fb-vas-cash-bar',    'fb-vas-cash-label',    '100%',           fmt(fbVasTotal));
+
+  // ── Reconciliation ──
+  const diffItem = r(fbItemTotal - coItemTotal);
+  const diffVas  = r(fbVasTotal  - coVasTotal);
+  const diffTot  = r(diffItem + diffVas);
+
+  setText('r-co-item',   fmt(coItemTotal));
+  setText('r-fb-item',   fmt(fbItemTotal));
+  setText('r-co-vas',    fmt(coVasTotal));
+  setText('r-fb-vas',    fmt(fbVasTotal));
+  setText('r-co-total',  fmt(coItemTotal + coVasTotal));
+  setText('r-fb-total',  fmt(fbItemTotal + fbVasTotal));
+  setText('r-diff-total', diffTot === 0 ? '₹0.00' : fmt(diffTot));
+
+  const elDiffItem = document.getElementById('r-diff-item');
+  if (elDiffItem) {
+    elDiffItem.textContent = fmt(diffItem);
+    elDiffItem.className = 'td-diff ' + (diffItem > 0.01 ? 'pos' : diffItem < -0.01 ? 'neg' : 'zero');
+  }
+  const elDiffVas = document.getElementById('r-diff-vas');
+  if (elDiffVas) {
+    elDiffVas.textContent = fmt(diffVas);
+    elDiffVas.className = 'td-diff ' + (diffVas > 0.01 ? 'pos' : diffVas < -0.01 ? 'neg' : 'zero');
+  }
+
+  // Reason text for item diff
+  const reasonEl = document.getElementById('r-reason-item');
+  if (reasonEl) {
+    reasonEl.textContent = Math.abs(diffItem) > 0.01
+      ? `VAS credit (${fmt(Math.abs(coVasCredit))}) rerouted here`
+      : 'No difference';
+  }
+}
+
+calc();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+vertical: UNLMTD
+training:
+  launch_date: "2024-05-01"       # UNLMTD commercial launch; pre-dates are noise
+  min_train_months: 12            # refuse to train with fewer than this
+  forecast_horizon_months: 3
+
+prophet:
+  changepoint_prior_scale: 0.3
+  yearly_seasonality: false       # only ~20 months of data
+  weekly_seasonality: false
+  daily_seasonality: false
+  growth: linear
+
+lgbm:
+  n_estimators: 200
+  learning_rate: 0.05
+  max_depth: 4
+  min_child_samples: 2
+  subsample: 0.8
+  random_state: 42
+  verbose: -1
+
+features:
+  lag_months: [1, 2, 3]
+  ewm_alpha: 0.3                  # for renewal_rate and new_orders smoothing
+
+evaluation:
+  mape_target_company: 8.0        # percent
+  primary_metric: mape
+
+mlflow:
+  experiment_name: unlmtd_revenue_forecast
+  tracking_uri: mlruns             # local; override with Databricks URI on deploy

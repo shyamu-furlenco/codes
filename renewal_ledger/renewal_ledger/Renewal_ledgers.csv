@@ -1,0 +1,59 @@
+Entity type,Item / Composite Item,,,sms
+Entity ID,,,,d,,,,,,,, sms
+Bundle ID,,,,d,,,,,,,sms
+Entity Name,,,item/attachment/plan name,nd,,,,,,,sms
+Base Price,,,,d,,,,,,,sms
+User ID,,,,d,,,,,,,sms
+Contact,,,,d,,,,,,,sms
+User Name,,,,d,,,,,,,sms
+Emailid,,,,d,,,,,,,sms
+Fur ID,,,,d,,,,,,,sms
+Order ID,,,,d,,,,,,,sms
+Order Plan,,,acquisition plan,nd,,,,,,, furbooks or sms(priority to furbooks),
+Order Coupon,,,acquisition coupon/amount,nd,,,,,,, furbooks or sms(priority to furbooks),
+Order Date,,,include all user actions,d,,,,,,, sms
+Activation Date,,,,d,,,,,,,sms
+Order Type,New / Upsell/ swap in /swap out/return/ plan cancellation/renewal/tto,,r,nd,,,,,,,sms
+Return Request Date,,,r,nd,,,,,,,sms
+Pickup Date,,,r,nd,,,,,,,sms
+Revenue Loss Date,,,r,nd,,,,,,, furbooks or sms(priority to furbooks),
+Revenue Loss,,,r,nd,,,,,,, furbooks
+Return Type,,,Full / partial(return_request_date),nd,,,,,return/swap/tto/plan_cancellation, calculated based on other shared query
+Pickup Type,,,full / partial,nd,?,,,,,,calculated based on other shared query
+Is Migrated For Evolve,,,,d,,,,,,, sms
+Is Autopay Enabled,,,,nd,,gringotts.autopay_mandates,,,,, gringotts.autopay_mandates
+Autopay activation date,,,,nd,,gringotts.autopay_mandates,,,,, gringotts.autopay_mandates
+Autopay Deactivation date,,,,nd,,gringotts.autopay_mandates,,,,,gringotts.autopay_mandates
+Ufdiscount Config,,,,nd,,what is config/ coupon code,,"{0 percent, 25 per}",,, sms
+Uf_Plan,,,,,,tenure,,,,,furbooks or sms(priority to furbooks),
+Uf_discount percentage,,,,,,,,,,,furbooks or sms(priority to furbooks),
+Coupon,,,,nd,?,,,,,,furbooks or sms(priority to furbooks),
+Coupon Discount Amount (Rs),,,,nd,,,,,,,furbooks or sms(priority to furbooks),
+Renewal Discountfactor (Rs),,,,nd,?,Rs,,,,, sms
+Coupon Amount Per Month,,,,nd,,,,,total discount amoun/tenure,,furbooks or sms(priority to furbooks),
+Charge Till Date,,,,d,,,,,,,sms
+Applicable On,,,,d,,,,,,,sms
+Brpu,,,,d,,,,,,total amount paid in a order,furbooks or sms(priority to furbooks),
+Arpu,,,,nd,?,,,,,total amount paid for item pretax/tenure,furbooks or sms(priority to furbooks),
+Tto Amount,,,,d,,,,,,,sms
+Tto Coupon,,,,nd,?,,,,,,sms
+VAS1,,,,nd,?,What is vas1,,,,,furbooks or sms(priority to furbooks),
+Vas1 Amount,,,,nd,?,same,,,,,furbooks or sms(priority to furbooks),
+Per Month Vas1,,,,nd ,?,total vas amount for all the items in a month,,,,,furbooks or sms(priority to furbooks),
+Vas2,,,,nd,?,What is vas2,,,,,furbooks or sms(priority to furbooks),
+Vas2 Amount,,,,nd,?,same,,,,,furbooks or sms(priority to furbooks),
+Per Month Vas2,,,,nd ,?,same,,,,,furbooks or sms(priority to furbooks),
+Transaction Type,Renewal,,,nd,,renewal/order/swap/ttto,,,,,sms
+Transaction ID,,,,d,,,,,,,sms
+Transaction Type Detail,"EXPLICIT_RENEWAL/sms
+AUTO_RENEWAL",,,d,,,,,,,sms
+Updated At,,,,nd,,refresh_at,,,,,sms
+Acquisiton Segment,,,,nd,,,,,check with akil regarding renwal config,,segmentation evolve,
+Segment snapshot,,,,nd,,,,,segmentation evolve,,segmentation evolve,
+Vertical,UNLMTD/FURLENCO,,,,,,,,,,sms
+status,,,,,,npa,,,,,sms
+Cx_type,,,,,,minimum activation date for the user when this transaction was performed,,,,,minimum of all the remaining active items while doing action, sms
+,,,,,,,,,,,
+,,,,,,,,,,,
+,,,,,,,,,,,
+,"Take all the data from furbooks, if not present take from sms",,,,,,,,,,
