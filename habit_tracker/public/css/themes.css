@@ -1,0 +1,131 @@
+/* Each theme defines the full variable set. Applied via <html data-theme="...">. */
+
+:root, [data-theme="midnight"] {
+  --bg: #0f1220;
+  --bg-elev: #181c30;
+  --bg-elev2: #20253f;
+  --border: #2c3252;
+  --text: #e8eaf6;
+  --text-dim: #9aa1c4;
+  --accent: #7c8cff;
+  --accent-contrast: #ffffff;
+  --success: #4ade80;
+  --danger: #f87171;
+  --heat-0: #1d2138;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --radius: 14px;
+}
+
+[data-theme="daylight"] {
+  --bg: #f5f6fa;
+  --bg-elev: #ffffff;
+  --bg-elev2: #eef0f7;
+  --border: #dde1ec;
+  --text: #1d2333;
+  --text-dim: #6b7390;
+  --accent: #4f63ff;
+  --accent-contrast: #ffffff;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --heat-0: #e7eaf3;
+  --shadow: 0 4px 14px rgba(29, 35, 51, 0.08);
+  --radius: 14px;
+}
+
+[data-theme="ocean"] {
+  --bg: #06222e;
+  --bg-elev: #0a3245;
+  --bg-elev2: #0e4258;
+  --border: #155a76;
+  --text: #dff5ff;
+  --text-dim: #8fc3d8;
+  --accent: #2dd4bf;
+  --accent-contrast: #04282f;
+  --success: #34d399;
+  --danger: #fb7185;
+  --heat-0: #0b3a4e;
+  --shadow: 0 4px 16px rgba(0, 10, 20, 0.45);
+  --radius: 14px;
+}
+
+[data-theme="forest"] {
+  --bg: #101c12;
+  --bg-elev: #18291b;
+  --bg-elev2: #213724;
+  --border: #2f4a33;
+  --text: #e9f4e9;
+  --text-dim: #9dbb9f;
+  --accent: #84cc16;
+  --accent-contrast: #14250f;
+  --success: #4ade80;
+  --danger: #f97316;
+  --heat-0: #1c301f;
+  --shadow: 0 4px 16px rgba(0, 8, 0, 0.45);
+  --radius: 14px;
+}
+
+[data-theme="sunset"] {
+  --bg: #221019;
+  --bg-elev: #321824;
+  --bg-elev2: #432031;
+  --border: #5c2c42;
+  --text: #ffe9ec;
+  --text-dim: #d49aab;
+  --accent: #fb923c;
+  --accent-contrast: #2d1208;
+  --success: #fbbf24;
+  --danger: #f43f5e;
+  --heat-0: #3a1c2b;
+  --shadow: 0 4px 16px rgba(20, 0, 10, 0.5);
+  --radius: 14px;
+}
+
+[data-theme="rose"] {
+  --bg: #fdf2f6;
+  --bg-elev: #ffffff;
+  --bg-elev2: #fbe7ef;
+  --border: #f3d3e1;
+  --text: #4a1d33;
+  --text-dim: #a76c88;
+  --accent: #ec4899;
+  --accent-contrast: #ffffff;
+  --success: #10b981;
+  --danger: #e11d48;
+  --heat-0: #f6dde9;
+  --shadow: 0 4px 14px rgba(74, 29, 51, 0.1);
+  --radius: 18px;
+}
+
+[data-theme="mono"] {
+  --bg: #fafafa;
+  --bg-elev: #ffffff;
+  --bg-elev2: #f0f0f0;
+  --border: #dcdcdc;
+  --text: #171717;
+  --text-dim: #737373;
+  --accent: #171717;
+  --accent-contrast: #ffffff;
+  --success: #404040;
+  --danger: #737373;
+  --heat-0: #ebebeb;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --radius: 6px;
+}
+
+[data-theme="terminal"] {
+  --bg: #000000;
+  --bg-elev: #0a0f0a;
+  --bg-elev2: #101a10;
+  --border: #1f3a1f;
+  --text: #33ff66;
+  --text-dim: #1d9941;
+  --accent: #33ff66;
+  --accent-contrast: #001a06;
+  --success: #33ff66;
+  --danger: #ff5544;
+  --heat-0: #0c180c;
+  --shadow: none;
+  --radius: 2px;
+}
+
+[data-theme="terminal"] body { font-family: "SF Mono", Menlo, Consolas, monospace; }
