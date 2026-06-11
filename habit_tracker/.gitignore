@@ -1,3 +1,6 @@
 # Personal habit data — never commit
 data/
 config.json
+
+# Vercel link metadata
+.vercel/

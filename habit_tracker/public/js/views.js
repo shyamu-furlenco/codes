@@ -677,8 +677,20 @@ function renderSettings(root) {
   // Data location
   const dataTitle = document.createElement('div');
   dataTitle.className = 'section-title';
-  dataTitle.textContent = 'Data file (Google Drive sync)';
+  dataTitle.textContent = API.mode === 'server' ? 'Data file (Google Drive sync)' : 'Data storage';
   root.appendChild(dataTitle);
+
+  if (API.mode === 'local') {
+    const localCard = document.createElement('div');
+    localCard.className = 'card';
+    localCard.innerHTML = `
+      <p class="small">📱 Data is stored <b>on this device</b> — it stays available offline and never leaves your phone.</p>
+      <p class="muted small" style="margin-top:8px">To back up or move data between devices, use Export / Import below (e.g. save the export to Google Drive).</p>`;
+    root.appendChild(localCard);
+    renderBackupSection(root);
+    renderShortcutsSection(root);
+    return;
+  }
 
   const dataCard = document.createElement('div');
   dataCard.className = 'card';
@@ -711,6 +723,11 @@ function renderSettings(root) {
   dataCard.appendChild(pathRow);
   root.appendChild(dataCard);
 
+  renderBackupSection(root);
+  renderShortcutsSection(root);
+}
+
+function renderBackupSection(root) {
   // Backup
   const backupTitle = document.createElement('div');
   backupTitle.className = 'section-title';
@@ -763,14 +780,17 @@ function renderSettings(root) {
   backupCard.appendChild(exportBtn);
   backupCard.appendChild(importBtn);
   backupCard.appendChild(fileInput);
-  const note = document.createElement('p');
-  note.className = 'muted small';
-  note.style.marginTop = '8px';
-  note.textContent = 'The server also keeps the last 5 daily backups in data/backups/.';
   root.appendChild(backupCard);
-  root.appendChild(note);
+  if (API.mode === 'server') {
+    const note = document.createElement('p');
+    note.className = 'muted small';
+    note.style.marginTop = '8px';
+    note.textContent = 'The server also keeps the last 5 daily backups in data/backups/.';
+    root.appendChild(note);
+  }
+}
 
-  // Shortcuts
+function renderShortcutsSection(root) {
   const scTitle = document.createElement('div');
   scTitle.className = 'section-title';
   scTitle.textContent = 'Keyboard shortcuts';
