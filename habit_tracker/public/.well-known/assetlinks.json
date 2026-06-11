@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.habit_tracker_roan_three.twa",
+      "sha256_cert_fingerprints": [
+        "93:DE:C4:02:12:D9:7F:A9:F3:1F:AF:F6:48:A1:E8:04:1B:F7:91:C1:21:4B:A4:00:F5:01:76:E1:8B:93:4B:A5"
+      ]
+    }
+  }
+]
