@@ -396,6 +396,58 @@ label.field > span { display: block; font-size: 13px; font-weight: 600; color: v
   z-index: 300;
 }
 
+/* ---------- Background photo (Personalize) ---------- */
+#bg-photo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.app { position: relative; z-index: 1; }
+
+/* ---------- Today hero: greeting + level ---------- */
+.today-hero { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.today-hero .greeting { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.level-chip {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 700;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 6px 12px;
+}
+.level-track { width: 70px; height: 6px; border-radius: 99px; background: var(--bg-elev2); overflow: hidden; display: inline-block; }
+.level-fill { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+.quote-card {
+  font-size: 13px;
+  color: var(--text-dim);
+  border-left: 3px solid var(--accent);
+  padding: 4px 12px;
+  margin-bottom: 16px;
+}
+.quote-card .quote-text { font-style: italic; }
+.quote-card .quote-author { white-space: nowrap; }
+
+/* ---------- Achievements ---------- */
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.ach { text-align: center; padding: 14px 8px; }
+.ach .ach-emoji { font-size: 28px; }
+.ach .ach-name { font-weight: 700; font-size: 13px; margin-top: 6px; }
+.ach .ach-desc { font-size: 11px; margin-top: 3px; }
+.ach.locked { opacity: 0.45; filter: grayscale(1); }
+
+/* ---------- Personalize ---------- */
+.bg-thumb {
+  width: 72px; height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 560px) {
   .app { padding: 10px 10px 60px; }

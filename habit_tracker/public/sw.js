@@ -3,18 +3,21 @@
 // local server isn't reachable (i.e. on the phone).
 'use strict';
 
-const CACHE = 'habits-v1';
+const CACHE = 'habits-v2';
 const SHELL = [
   '/',
   '/index.html',
+  '/get.html',
   '/manifest.webmanifest',
   '/css/themes.css',
   '/css/app.css',
   '/js/presets.js',
   '/js/api.js',
   '/js/charts.js',
+  '/js/engage.js',
   '/js/views.js',
   '/js/app.js',
+  '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
 ];

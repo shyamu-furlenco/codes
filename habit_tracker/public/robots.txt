@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://habit-tracker-roan-three.vercel.app/sitemap.xml

@@ -18,9 +18,13 @@ function applyTheme() {
 }
 
 // Persist state and (by default) re-render so derived UI stays in sync.
+// Achievements are evaluated first so newly earned badges land in the same save.
 function persist(rerender = true) {
+  const fresh = typeof unlockAchievements === 'function' ? unlockAchievements() : [];
   API.save(state);
   if (rerender) renderView();
+  fresh.slice(0, 3).forEach((a, i) =>
+    setTimeout(() => toast(`🏅 Achievement unlocked: ${a.emoji} ${a.name}`), i * 2300));
 }
 
 function renderView() {
@@ -144,6 +148,7 @@ async function init() {
     if (state.settings.weekStartsOn === undefined) state.settings.weekStartsOn = 1;
     if (!state.entries) state.entries = {};
     if (!state.habits) state.habits = [];
+    if (!state.unlocked) state.unlocked = {};
   } catch (e) {
     document.getElementById('view').innerHTML =
       `<div class="empty-state card"><div class="big">⚠️</div><p>Could not reach the local server.</p><p class="small muted">${esc(e.message)}</p></div>`;
@@ -151,6 +156,8 @@ async function init() {
   }
 
   applyTheme();
+  applyBackground();
+  startReminderLoop();
   renderView();
 
   // Re-render when the day rolls over while the tab stays open.

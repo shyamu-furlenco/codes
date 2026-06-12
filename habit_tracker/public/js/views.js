@@ -64,6 +64,26 @@ function renderToday(root) {
     return;
   }
 
+  const lvl = levelInfo();
+  const hero = document.createElement('div');
+  hero.className = 'today-hero';
+  hero.innerHTML = `
+    <div class="greeting">${esc(greetingText())}</div>
+    <div class="level-chip" title="Next level at ${lvl.next} XP">
+      <b>Lv ${lvl.level}</b>
+      <span class="level-track"><span class="level-fill" style="width:${lvl.pct}%"></span></span>
+      <span class="muted">${lvl.xp} XP</span>
+    </div>`;
+  root.appendChild(hero);
+
+  if (state.settings.showQuote !== false) {
+    const [q, author] = quoteOfTheDay();
+    const qc = document.createElement('div');
+    qc.className = 'quote-card';
+    qc.innerHTML = `<span class="quote-text">“${esc(q)}”</span> <span class="quote-author">— ${esc(author)}</span>`;
+    root.appendChild(qc);
+  }
+
   const doneCount = habits.filter(h => isDone(h, entryFor(state, key, h.id))).length;
   const pct = Math.round((doneCount / habits.length) * 100);
 
@@ -111,6 +131,7 @@ function todayCard(habit, key, index) {
   card.className = 'card habit-card' + (done ? ' done' : '');
 
   let sub = freqLabel(habit);
+  if (habit.reminder) sub += ` · ⏰ ${habit.reminder}`;
   if (streak.value > 0) sub += ` · 🔥 ${streak.value} ${streak.unit}${streak.value > 1 ? 's' : ''}`;
   if (isTPW) {
     const wd = weekDoneCount(state, habit, new Date(), state.settings.weekStartsOn);
@@ -252,6 +273,27 @@ function renderStats(root) {
     <div class="card stat-box"><div class="stat-value">${habits.length}</div><div class="stat-label">Active habits</div></div>`;
   root.appendChild(grid);
 
+  // Achievements
+  const achTitle = document.createElement('div');
+  achTitle.className = 'section-title';
+  achTitle.style.marginTop = '4px';
+  achTitle.textContent = `Achievements (${Object.keys(state.unlocked || {}).length}/${ACHIEVEMENTS.length})`;
+  root.appendChild(achTitle);
+  const achGrid = document.createElement('div');
+  achGrid.className = 'ach-grid';
+  for (const a of ACHIEVEMENTS) {
+    const when = (state.unlocked || {})[a.id];
+    const el = document.createElement('div');
+    el.className = 'card ach' + (when ? '' : ' locked');
+    el.innerHTML = `
+      <div class="ach-emoji">${a.emoji}</div>
+      <div class="ach-name">${esc(a.name)}</div>
+      <div class="ach-desc muted">${when ? 'Earned ' + esc(when) : esc(a.desc)}</div>`;
+    el.title = a.desc;
+    achGrid.appendChild(el);
+  }
+  root.appendChild(achGrid);
+
   // Weekday breakdown
   const wdCard = document.createElement('div');
   wdCard.className = 'card habit-stats-card';
@@ -278,6 +320,12 @@ function renderStats(root) {
         <span class="badge">30d ${completionRate(state, habit, 30, ws)}%</span>
         <span class="badge">90d ${completionRate(state, habit, 90, ws)}%</span>
       </span>`;
+    const shareBtn = document.createElement('button');
+    shareBtn.className = 'btn sm';
+    shareBtn.textContent = '📤 Share';
+    shareBtn.title = 'Share your streak as an image';
+    shareBtn.addEventListener('click', () => shareHabitCard(habit));
+    head.appendChild(shareBtn);
     card.appendChild(head);
 
     const wrap = document.createElement('div');
@@ -571,6 +619,26 @@ function openHabitEditor(habit) {
   });
   renderGoalDetail();
 
+  // Reminder
+  const remField = document.createElement('label');
+  remField.className = 'field';
+  remField.innerHTML = '<span>Reminder (optional — notifies while the app is open)</span>';
+  const remRow = document.createElement('div');
+  remRow.className = 'row';
+  const remInput = document.createElement('input');
+  remInput.type = 'time';
+  remInput.value = draft.reminder || '';
+  remInput.addEventListener('input', () => { draft.reminder = remInput.value || undefined; });
+  const remClear = document.createElement('button');
+  remClear.type = 'button';
+  remClear.className = 'btn sm';
+  remClear.textContent = 'Clear';
+  remClear.addEventListener('click', () => { remInput.value = ''; draft.reminder = undefined; });
+  remRow.appendChild(remInput);
+  remRow.appendChild(remClear);
+  remField.appendChild(remRow);
+  modal.appendChild(remField);
+
   // Actions
   const actions = document.createElement('div');
   actions.className = 'modal-actions';
@@ -629,10 +697,105 @@ const THEMES = [
 ];
 
 function renderSettings(root) {
+  // Personalize
+  const pTitle = document.createElement('div');
+  pTitle.className = 'section-title';
+  pTitle.style.marginTop = '0';
+  pTitle.textContent = 'Personalize';
+  root.appendChild(pTitle);
+
+  const pCard = document.createElement('div');
+  pCard.className = 'card';
+
+  const nameField = document.createElement('label');
+  nameField.className = 'field';
+  nameField.innerHTML = '<span>Your name (for the greeting)</span>';
+  const nameInput = document.createElement('input');
+  nameInput.placeholder = 'e.g. Shyamu';
+  nameInput.value = state.settings.userName || '';
+  nameInput.addEventListener('change', () => {
+    state.settings.userName = nameInput.value.trim();
+    persist(false);
+    toast('👋 Saved');
+  });
+  nameField.appendChild(nameInput);
+  pCard.appendChild(nameField);
+
+  const photoField = document.createElement('div');
+  photoField.className = 'field';
+  photoField.innerHTML = '<span style="display:block;font-size:13px;font-weight:600;color:var(--text-dim);margin-bottom:6px">Background photo</span>';
+  const photoRow = document.createElement('div');
+  photoRow.className = 'row wrap';
+  if (state.settings.backgroundImage) {
+    const thumb = document.createElement('img');
+    thumb.className = 'bg-thumb';
+    thumb.src = state.settings.backgroundImage;
+    thumb.alt = 'Current background';
+    photoRow.appendChild(thumb);
+  }
+  const photoInput = document.createElement('input');
+  photoInput.type = 'file';
+  photoInput.accept = 'image/*';
+  photoInput.hidden = true;
+  photoInput.addEventListener('change', async () => {
+    const file = photoInput.files[0];
+    if (!file) return;
+    try {
+      state.settings.backgroundImage = await resizeImageToDataURL(file);
+      applyBackground();
+      persist(false);
+      renderView();
+      toast('🖼️ Background set');
+    } catch (e) {
+      toast('⚠️ ' + e.message);
+    } finally {
+      photoInput.value = '';
+    }
+  });
+  const photoBtn = document.createElement('button');
+  photoBtn.className = 'btn';
+  photoBtn.textContent = state.settings.backgroundImage ? 'Change photo' : '🖼️ Add your photo';
+  photoBtn.addEventListener('click', () => photoInput.click());
+  photoRow.appendChild(photoBtn);
+  if (state.settings.backgroundImage) {
+    const rmBtn = document.createElement('button');
+    rmBtn.className = 'btn';
+    rmBtn.textContent = 'Remove';
+    rmBtn.addEventListener('click', () => {
+      delete state.settings.backgroundImage;
+      applyBackground();
+      persist(false);
+      renderView();
+      toast('Background removed');
+    });
+    photoRow.appendChild(rmBtn);
+  }
+  photoRow.appendChild(photoInput);
+  photoField.appendChild(photoRow);
+  const photoHint = document.createElement('p');
+  photoHint.className = 'muted small';
+  photoHint.style.marginTop = '8px';
+  photoHint.textContent = 'Any photo from your gallery becomes the app backdrop, softly dimmed so everything stays readable.';
+  photoField.appendChild(photoHint);
+  pCard.appendChild(photoField);
+
+  const quoteRow = document.createElement('div');
+  quoteRow.className = 'row';
+  const quoteBtn = document.createElement('button');
+  quoteBtn.className = 'btn' + (state.settings.showQuote !== false ? ' primary' : '');
+  quoteBtn.textContent = state.settings.showQuote !== false ? '💬 Daily quote: on' : '💬 Daily quote: off';
+  quoteBtn.addEventListener('click', () => {
+    state.settings.showQuote = state.settings.showQuote === false;
+    persist(false);
+    renderView();
+  });
+  quoteRow.appendChild(quoteBtn);
+  pCard.appendChild(quoteRow);
+  root.appendChild(pCard);
+
   // Themes
   const themeTitle = document.createElement('div');
   themeTitle.className = 'section-title';
-  themeTitle.style.marginTop = '0';
   themeTitle.textContent = 'Theme';
   root.appendChild(themeTitle);
 
@@ -687,6 +850,8 @@ function renderSettings(root) {
       <p class="small">📱 Data is stored <b>on this device</b> — it stays available offline and never leaves your phone.</p>
       <p class="muted small" style="margin-top:8px">To back up or move data between devices, use Export / Import below (e.g. save the export to Google Drive).</p>`;
     root.appendChild(localCard);
+    renderRemindersSection(root);
+    renderGetAppSection(root);
     renderBackupSection(root);
     renderShortcutsSection(root);
     return;
@@ -723,8 +888,49 @@ function renderSettings(root) {
   dataCard.appendChild(pathRow);
   root.appendChild(dataCard);
 
+  renderRemindersSection(root);
+  renderGetAppSection(root);
   renderBackupSection(root);
   renderShortcutsSection(root);
+}
+
+function renderRemindersSection(root) {
+  const title = document.createElement('div');
+  title.className = 'section-title';
+  title.textContent = 'Reminders';
+  root.appendChild(title);
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = '<p class="small" style="margin-bottom:10px">Give any habit a reminder time when editing it (Habits tab → Edit). Reminders fire while the app is open.</p>';
+  const btn = document.createElement('button');
+  btn.className = 'btn';
+  const granted = 'Notification' in window && Notification.permission === 'granted';
+  btn.textContent = granted ? '🔔 Notifications enabled' : '🔔 Enable notifications';
+  btn.disabled = granted;
+  btn.addEventListener('click', async () => {
+    if (await enableNotifications()) renderView();
+  });
+  card.appendChild(btn);
+  root.appendChild(card);
+}
+
+function renderGetAppSection(root) {
+  const title = document.createElement('div');
+  title.className = 'section-title';
+  title.textContent = 'Get the app';
+  root.appendChild(title);
+
+  const card = document.createElement('div');
+  card.className = 'card spread';
+  card.innerHTML = '<p class="small">📲 Put Habits on your phone — Android app or installable web app.</p>';
+  const link = document.createElement('a');
+  link.className = 'btn primary';
+  link.style.textDecoration = 'none';
+  link.href = '/get.html';
+  link.textContent = 'Download';
+  card.appendChild(link);
+  root.appendChild(card);
 }
 
 function renderBackupSection(root) {
