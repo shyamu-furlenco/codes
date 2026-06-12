@@ -24,8 +24,21 @@ Then open **http://localhost:4321**. That's it.
 - **Habit library** — 60+ presets across 10 categories (Health, Fitness, Nutrition, Sleep, Mindfulness, Productivity, Learning, Finance, Social, Digital Wellbeing), plus fully custom habits with icon, color, frequency, and quantity goals
 - **8 themes** — Midnight, Daylight, Ocean, Forest, Sunset, Rosé, Mono, Terminal — switch in Settings
 - **Smart streaks** — a Mon/Wed/Fri habit skipped on Tuesday doesn't break the streak; "3× per week" habits track weekly streaks
+- **Achievements & levels** — 13 badges (first check-in → 100-day iron-will streak) and an XP level that grows with every completion and perfect day
+- **Personalize** — set your name for the greeting, use **any photo as the app background**, and toggle the daily motivational quote
+- **Reminders** — give any habit a reminder time; notifies while the app is open
+- **Share your streak** — one tap renders a streak card image you can share anywhere
 - **Keyboard shortcuts** — `1–9` toggle today's habits, `t/w/s/m/g` switch views
 - **Phone access** — the startup log prints a LAN URL; open it from your phone on the same Wi-Fi
+
+## Android app
+
+The hosted copy at **https://habit-tracker-roan-three.vercel.app** doubles as the Android app:
+
+- **Download the APK**: https://habit-tracker-roan-three.vercel.app/get.html
+- App UI changes ship with `vercel deploy --prod` from `public/` — no APK reinstall needed
+- Rebuild the APK (icon/name/version changes only) with `npx @bubblewrap/cli build` in `android/` — the signing keystore + password live there (gitignored; **back them up**)
+- To get the app ranked in Play Store search, publish it: see `store-listing/PLAY_STORE_LISTING.md` for the ready-made listing + steps
 
 ## Your data & Google Drive sync
 
