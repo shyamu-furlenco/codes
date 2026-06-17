@@ -1,0 +1,13 @@
+{
+  "github": {
+    "default_owner": "Kieraya",
+    "gh_path": "/opt/homebrew/bin/gh"
+  },
+  "guardrails": {
+    "allow_writes": false,
+    "allowed_owners": [],
+    "command_timeout_sec": 30,
+    "max_output_bytes": 1000000,
+    "default_limit": 30
+  }
+}
