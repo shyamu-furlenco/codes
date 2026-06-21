@@ -2,7 +2,10 @@
 .env.*
 *.env
 .DS_Store
-.claude/
+.claude/*
+!.claude/skills
+!.claude/skills/**
+!.claude/furlenco-services-index.md
 __pycache__/
 *.pyc
 *.pyo

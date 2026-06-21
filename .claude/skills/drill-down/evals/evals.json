@@ -1,0 +1,23 @@
+{
+  "skill_name": "deep-clarity",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "Add a created_at column to the users table migration",
+      "expected_output": "1 round of 2-3 questions, then a problem summary, then ask for confirmation before proceeding",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "I need a report on customer churn for last quarter",
+      "expected_output": "2 rounds of questions covering churn definition, segments, time window, audience, format. Then a problem summary before proceeding.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "We need to build a system to automatically reconcile payments between SMS and Furbooks",
+      "expected_output": "3+ rounds of deep questions covering scope, edge cases, error handling, frequency, output format, stakeholders. Then a comprehensive problem summary.",
+      "files": []
+    }
+  ]
+}
