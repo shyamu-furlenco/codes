@@ -13,7 +13,7 @@ This is the **manual** version of the daily auto-refresh routine (`trig_01F5tBC7
 
 ## Purpose
 
-Produce a **7-day code activity digest** for all 28 tracked services and send it as a Slack DM. The goal is to surface what was actually built, fixed, or changed inside each service — not metadata like description or branch name.
+Produce a **7-day code activity digest** for all 23 tracked services and send it as a Slack DM. The goal is to surface what was actually built, fixed, or changed inside each service — not metadata like description or branch name.
 
 ---
 
@@ -22,13 +22,13 @@ Produce a **7-day code activity digest** for all 28 tracked services and send it
 Only fetch activity for repos in this list (match by repo name, case-insensitive).
 
 ### Core Backend (Java)
-`sms`, `furbooks`, `garuda`, `wms-core`, `wmsl`, `lms`, `bifrost`, `palantir`, `portkey`, `refunds`, `delphi`, `gringotts-evolved`, `config-master`, `godX`, `gatekeeper`
+`sms`, `furbooks`, `garuda`, `wms-core`, `wmsl`, `lms`, `bifrost`, `palantir`, `portkey`, `refunds`, `delphi`, `gringotts-evolved`
 
 ### Go Services
-`mozart`, `cart`, `accio`, `ollivanders`, `ciago`, `legos`, `segmentation`, `go-plutus`, `Godfather`
+`mozart`, `cart`, `accio`, `ollivanders`, `ciago`, `legos`, `segmentation`, `go-plutus`
 
 ### Frontend & BFF
-`panem`, `gandalf`, `lenco-unlimited`
+`panem`, `gandalf`
 
 ### Communications & Notifications
 `flash`
@@ -41,7 +41,7 @@ Run these steps in order:
 
 ### Step 1 — Fetch merged PRs for each tracked repo (last 7 days)
 
-For each of the 28 repos, call:
+For each of the 23 repos, call:
 ```
 mcp__github__list_prs(owner="Kieraya", repo="{repo}", state="closed")
 ```
@@ -80,7 +80,7 @@ Use Slack MCP:
 
 ```
 :bar_chart: Weekly service activity — {start_date} to {end_date}
-Repos tracked: 28 | Active this week: {N}
+Repos tracked: 23 | Active this week: {N}
 
 *Core Backend (Java)*
 *sms* (3 PRs)
@@ -97,7 +97,7 @@ Repos tracked: 28 | Active this week: {N}
   :bug: Fix race condition in cart lock
 
 *Quiet this week (no activity):*
-garuda, wms-core, ciago, go-plutus, lenco-unlimited, gatekeeper, ...
+garuda, wms-core, ciago, go-plutus, ...
 ```
 
 Emoji guide:
@@ -109,7 +109,7 @@ Emoji guide:
 
 3. If zero repos had any activity across all 28:
 ```
-:zzz: No service activity in the last 7 days (all 28 repos quiet)
+:zzz: No service activity in the last 7 days (all 23 repos quiet)
 ```
 
 ### Done
