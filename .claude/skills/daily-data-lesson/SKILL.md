@@ -369,21 +369,35 @@ The full 12-month topic breakdown is below (4 weeks × 5 days per month):
 
 ## Step 2 — Calculate today's lesson
 
-Use `currentDate` from the system context to determine:
+The curriculum uses an **anchor-date counter**, not calendar dates.
 
-**Month** = calendar month number (January=1 … December=12)
+**Anchor date:** 2026-06-26 = Lesson 1 (Databricks & Delta Lake, Week 1, Day 1)
 
-**Week of month** based on day-of-month:
-- Days 1–7 → Week 1
-- Days 8–14 → Week 2
-- Days 15–21 → Week 3
-- Days 22–31 → Week 4
+**Algorithm:**
+1. Count weekdays (Mon–Fri) elapsed from anchor date to today, inclusive → `lesson_number`
+   - If today IS the anchor date → lesson_number = 1
+   - Each subsequent weekday adds 1 (skip Sat/Sun)
+2. `curriculum_index` = lesson_number − 1  (0-indexed)
+3. `month_block` = (curriculum_index // 20) % 12  (0–11, cycles every 12 blocks)
+4. `lesson_within_month` = curriculum_index % 20 + 1  (1–20)
+5. `week` = (lesson_within_month − 1) // 5 + 1  (1–4)
+6. `day_in_week` = (lesson_within_month − 1) % 5 + 1  (1–5)
 
-**Day of week** = weekday number (Monday=1, Tuesday=2, Wednesday=3, Thursday=4, Friday=5)
+**Month block → topic mapping:**
+- 0 → Databricks & Delta Lake (curriculum Month 6 section)
+- 1 → PySpark Internals (Month 7)
+- 2 → Statistics for Data Engineers (Month 8)
+- 3 → Apache Kafka & Streaming (Month 9)
+- 4 → Data Modeling (Month 10)
+- 5 → Python for Data Engineering (Month 11)
+- 6 → Airflow & Orchestration (Month 12)
+- 7 → dbt (Month 1)
+- 8 → Data Quality & Observability (Month 2)
+- 9 → Cloud Data Architecture (Month 3)
+- 10 → Databricks & Delta Lake again (same as block 0)
+- 11 → PySpark Internals again (same as block 1)
 
-**Lesson number** = (week_of_month − 1) × 5 + day_of_week → range 1–20
-
-Look up in `curriculum.md`: Month [N] → Week [W] → Day [D] → that is today's topic.
+Look up in `curriculum.md`: block [B] → Week [W] → Day [D] → that is today's topic.
 
 ---
 
@@ -459,5 +473,5 @@ State: which lesson was sent, the topic, and that Slack DM was delivered.
 
 ## Scheduled routine
 
-Fires automatically Monday–Friday at **7:00 AM IST** via cloud routine.
+Fires automatically Monday–Friday at **8:30 AM IST** via cloud routine.
 Slack target: shyamu.yadav (U07FYGJAGFP) · DM channel D07FLSJL007
