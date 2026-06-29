@@ -1,6 +1,6 @@
 # Furlenco Services Index
 > GitHub org: **Kieraya** — Last updated: 2026-06-29 (auto-refreshed daily)
-> Total repos: **345** in Kieraya org · **9** personal (shyamu-furlenco)
+> Total repos: **345** in Kieraya org · **11** personal (shyamu-furlenco)
 
 ---
 
@@ -125,10 +125,11 @@
 
 | Repo | Description | Language | Default Branch |
 |------|-------------|----------|----------------|
-| [codes](https://github.com/shyamu-furlenco/codes) | This mono-repo (analytics, data tooling, backend service exploration) | — | main |
+| [codes](https://github.com/shyamu-furlenco/codes) | This mono-repo (analytics, data tooling, backend service exploration) | JavaScript | main |
 | [Data-Repo](https://github.com/shyamu-furlenco/Data-Repo) | | — | main |
 | [Databricks](https://github.com/shyamu-furlenco/Databricks) | | PLpgSQL | main |
 | [Databricks_Workspace](https://github.com/shyamu-furlenco/Databricks_Workspace) | | Jupyter Notebook | main |
+| [databricks_mcp](https://github.com/shyamu-furlenco/databricks_mcp) | Databricks MCP configuration | Python | main |
 | [databricks_mcp_claude_desktop](https://github.com/shyamu-furlenco/databricks_mcp_claude_desktop) | Databricks MCP for claude desktop configuration | Python | main |
 | [furbooks-automation](https://github.com/shyamu-furlenco/furbooks-automation) | | Python | main |
 | [furlenco-teams](https://github.com/shyamu-furlenco/furlenco-teams) | Queries, notebooks, jobs related to all teams in Furlenco | Jupyter Notebook | main |
@@ -357,7 +358,7 @@ All remaining Kieraya repos not yet assigned to a named category above.
 | [panem-go](https://github.com/Kieraya/panem-go) | Go client for Panem | Go | main |
 | [partner](https://github.com/Kieraya/partner) | Brokers App | Ruby | master |
 | [partner-app](https://github.com/Kieraya/partner-app) | | Java | master |
-| [payment-health](https://github.com/Kieraya/payment-health) | Repo for all analytics and telemetry regarding our payments' systems health | — | main |
+| [payment-health](https://github.com/Kieraya/payment-health) | Repo for all analytics and telemetry regarding our payments' systems health | HTML | funnel-3step |
 | [pipes](https://github.com/Kieraya/pipes) | Data pipes | JavaScript | master |
 | [plutus](https://github.com/Kieraya/plutus) | | PLpgSQL | release/production |
 | [plutus-go](https://github.com/Kieraya/plutus-go) | Go API client for Plutus | Go | main |
