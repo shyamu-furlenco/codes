@@ -97,6 +97,19 @@ Pre-authorized without per-command confirmation:
 - `almighty-evolve-gold.cu7ssmcznz75.ap-south-1.redshift.amazonaws.com:5439` — Furlenco Redshift analytics cluster (user: `analytics_usr`, db: `almighty-evolve`)
 - Databricks workspace `dbc-c35c1c4c-58ed.cloud.databricks.com` — via MCP `databricks-sql` tools
 
+### Redshift Direct Connection (psycopg2)
+The `mcp__redshift__query` MCP tool has an SSL misconfiguration and fails consistently. Use `psycopg2-binary` (pre-installed) directly:
+```python
+import psycopg2
+conn = psycopg2.connect(
+    host="almighty-evolve-gold.cu7ssmcznz75.ap-south-1.redshift.amazonaws.com",
+    port=5439, user="analytics_usr",
+    password="<see ~/.claude/.mcp.json redshift entry>",
+    dbname="almighty-evolve", sslmode="require"
+)
+```
+Credentials (password) live in `~/.claude/.mcp.json` under the `redshift` server's postgresql:// connection string.
+
 ---
 
 ## Databricks Rules
