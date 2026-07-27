@@ -48,7 +48,8 @@ This is the procedure the churn deep dive followed. It is the template the futur
 
 ## Next step toward the autonomous system
 
-Wrap steps 2–6 in a scheduled workflow (monthly): rerun `sql/` library → diff vs prior
+Wrap steps 2–6 in a scheduled workflow (monthly): rerun the [`sql/`](../02_archive/2026-07-13_phase1_deep_dive/sql/) library → diff vs prior
 month → any metric deviating > threshold triggers an agentic drill-down using the
 dimension-agent prompts → post digest to Slack. The prompts and schemas from this run are in
-`phase1/` and the workflow script is preserved in the session workflows directory.
+[`02_archive/2026-07-13_phase1_deep_dive/agent_output/`](../02_archive/2026-07-13_phase1_deep_dive/agent_output/)
+and the workflow script is preserved in the session workflows directory.

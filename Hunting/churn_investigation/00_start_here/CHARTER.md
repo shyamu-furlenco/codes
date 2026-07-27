@@ -1,5 +1,11 @@
 # Churn Deep Dive (24 months) → Template for Autonomous Insight System
 
+> **Status: executed. Kept because it is the charter for the whole investigation, not just phase 1.**
+> Written 2026-07-13 as the scoping doc for what became phases 1–3; all five execution phases below were delivered.
+> Two things in it are now known to be wrong:
+> 1. **The spine table is `furlenco_gold.analytics.rental_churn_query`**, *not* the `churn_unified_analytics` view named in "Existing assets" below. Corrected during Phase 0 — see [`METHODOLOGY.md`](METHODOLOGY.md) and the archived `notes_phase0.md`.
+> 2. **The Phase 4 deliverable path `Hunting/churn_deep_dive/` was never used.** The actual layout is this folder — see the top-level [`README.md`](../README.md).
+
 ## Context
 
 Higher-level goal: build a system that autonomously analyzes Furlenco's rental data and surfaces insights that increase revenue or decrease cost. Agreed approach: **prove the loop manually first** with one deep dive, then use it as the template for automation.
@@ -49,7 +55,7 @@ Rank Phase 1 anomalies by estimated revenue impact (MRR lost/at stake), then dri
 For each surviving finding: size it in ₹ MRR terms, state the confidence/caveats, and translate into an action the team could take (e.g., pre-renewal intervention window, category pricing, cohort targeting).
 
 ### Phase 4 — Deliverables
-Create `Hunting/churn_deep_dive/`:
+Create `Hunting/churn_deep_dive/` *(not what happened — see [`../README.md`](../README.md) for the actual layout)*:
 - `INSIGHTS.md` — findings report: top insights ranked by revenue impact, each with the number, the evidence, and a recommended action
 - `sql/` — one parameterised `.sql` file per analysis (date-window parameterised), each with a header comment stating what it computes — these become the query library for the future autonomous system
 - `METHODOLOGY.md` — short doc capturing the exploratory procedure itself (profile → rank anomalies → drill → quantify), which is the template the autonomous system will later mechanize

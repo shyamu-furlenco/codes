@@ -195,6 +195,8 @@ xychart-beta
 
 **Takeaway:** tightening pickup SLA in the **1–30 days after CTD** is a direct, quantified recovery lever — the leakage is concentrated there and growing.
 
+> ⚠️ **Caveat carried over from the 2026-07-15 pass (added 2026-07-27).** Every figure in this section derives from `post_ctd_pickup_days` alone. That field disagrees with `charged_till_date_from_item` on **17.7% of rows — 96,581 returns flip their on-time/late verdict** depending on which one you trust (anomaly A1 in [`ANOMALIES.md`](../02_archive/2026-07-15_phase2_behavior/ANOMALIES.md)). Treat the ₹2.0 Cr as an unreconciled upper bound rather than a settled number — see [`RECONCILIATION.md`](../00_start_here/RECONCILIATION.md).
+
 <details><summary>🔍 Verify — leakage buckets & trend (SQL)</summary>
 
 ```sql
@@ -421,6 +423,8 @@ These cuts existed in the previous multi-table version and were **removed** — 
 | **Autopay vs churn probability** | Only churner-side is here (§6 caveat) | `items` |
 | **Renewal count** (literal) | Not modeled; `rnk` = billing cycles ≈ months (§3) | `renewals` (under-attributes — see git history) |
 
+> **Correction (2026-07-27).** The price-band row overstates the limitation. The 2026-07-15 pass segmented churned items by price **from this table alone**, using its own `base_price` column with no join ([`sql/05_item_and_price_bands.sql`](../02_archive/2026-07-15_phase2_behavior/sql/05_item_and_price_bands.sql), query B), and found a real signal: sub-₹500 items churn at a median **180 days** vs **243 days** for ₹1,000–1,999. What genuinely needs `items` is price-banding the **active base** (the denominator) — not the churned population. See [`RECONCILIATION.md`](../00_start_here/RECONCILIATION.md).
+
 ---
 
 ## Recommendations (from this table)
@@ -434,7 +438,9 @@ These cuts existed in the previous multi-table version and were **removed** — 
 ---
 
 ## Reusable assets
-- **`rental_churn_lens_queries.sql`** — the per-section verify queries above, single-table.
-- **`customer_lifecycle_dashboard.html`** — the interactive, single-table version of these findings.
+- **`sql/lens_queries.sql`** — the per-section verify queries above, single-table.
+- **`dashboard.html`** — the interactive, single-table version of these findings.
+- **`sql/multi_table_model.sql`** — the older multi-table per-subscription model (joins `items` / `swap_items` / `snapshotted_addresses`). Out of this pass's single-table scope, but it is the route to the churn *rate*, survival and geography cuts that §10 lists as unavailable here.
+- **[`../00_start_here/RECONCILIATION.md`](../00_start_here/RECONCILIATION.md)** — how these numbers relate to the two earlier passes, and which of their caveats still apply to this one.
 
 *All figures verified live against `furlenco_gold.analytics.rental_churn_query` on 2026-07-22; the 3 charts added in this revision (FULL share by month, TTO amount buckets, Care Plan tenure histogram) were re-verified the same day.*
