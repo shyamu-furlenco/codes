@@ -153,11 +153,39 @@ Apply all translations from `references/dialect-map.md`, systematically:
 - **A3.4 Stored-procedure body (Job sub-mode)** — strip `CREATE PROCEDURE` to raw statements;
   `EXECUTE 'sql'`→`EXECUTE IMMEDIATE 'sql'`; `RAISE INFO 'msg'`→`SELECT 'msg'`; remove `BEGIN…END`,
   `COMMIT`/`ROLLBACK` (Delta auto-commits per statement).
-- **A3.5 Output** — present rewritten SQL with inline comments on non-obvious changes:
+- **A3.5 Output** — present rewritten SQL with inline comments on non-obvious changes, using these
+  tags consistently (never mix their meaning):
   ```sql
   -- [MIGRATED] GETDATE() → CURRENT_TIMESTAMP()
   -- [TABLE] schema.orders → <catalog>.<schema>.orders
+  -- [OPTIMIZED] pre-flattened scalar column — no path parsing needed
+  -- [FLAG] pre-existing name collision with ubq.tenure_start_date — see notes
   ```
+  - `[MIGRATED]` — a direct syntax/function translation (Redshift → Databricks), no behavior change.
+  - `[OPTIMIZED]` — a deliberate improvement beyond literal translation (see A3.6).
+  - `[FLAG]` — a risk or gotcha worth a human double-check, not a translation at all (ambiguous
+    naming, a business-rule edge case, an assumption made to keep migrating). Lighter-weight than a
+    Layer-2 validation finding — use it for anything worth noting inline as you write the query.
+  - If a project-wide SQL rule (e.g. this project's `deleted_at IS NULL` — ALWAYS convention) is
+    deliberately **not** applied to preserve exact parity with the original Redshift logic, say so
+    explicitly: `-- NOTE: original has no deleted_at filter here; kept as literal parity per
+    instruction` — never silently add or silently omit a standard rule without a comment either way.
+
+- **A3.6 Prefer pre-flattened scalar columns over `variant` path extraction** — Databricks CDC
+  ingestion for JSON/JSONB source columns (per `table_documentation_guide.md`'s flattened-column
+  rule) often auto-generates a pre-flattened scalar column alongside the raw `variant` column (e.g.
+  `payment_details_payableafterpaymentoffers` next to `payment_details`). When both exist, use the
+  flattened column — it avoids per-row path-parsing cost and sidesteps `variant` gotchas like
+  `INVALID_EXTRACT_BASE_FIELD_TYPE` on array indices. Verify the flattened column actually exists
+  and holds data (`DESCRIBE TABLE` / a sample query) before relying on it — some fields never get
+  flattened (arrays don't flatten into per-index scalars) and still need a full `variant` path
+  extraction from the root column; tag that case `[FLAG]` so it's not mistaken for an oversight.
+
+- **A3.7 Metabase destination** — if the user says the migrated query is going into a Metabase
+  question (not a notebook/Workflow), Metabase's optional-filter template syntax is valid SQL output:
+  `WHERE 1=1 [[AND fur_id = {{fur_id}}]]` — a bracketed clause that Metabase only includes when the
+  `{{variable}}` filter is set. Keep it as the last `WHERE` clause; don't try to translate it to
+  plain SQL.
 
 ## Phase A4: Validation (4 layers, via MCP)
 
