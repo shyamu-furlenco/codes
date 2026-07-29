@@ -79,6 +79,7 @@ Volume nearly tripled, but so did the base. Measuring churned items against the 
 billed base each month tells a different story from the raw counts.
 
 ```mermaid
+%%{init: {'themeVariables': {'xyChart': {'backgroundColor': '#fcfcfb', 'plotColorPalette': '#2a78d6', 'titleColor': '#0b0b0b', 'xAxisLabelColor': '#52514e', 'xAxisTitleColor': '#0b0b0b', 'xAxisLineColor': '#c3c2b7', 'xAxisTickColor': '#c3c2b7', 'yAxisLabelColor': '#52514e', 'yAxisTitleColor': '#0b0b0b', 'yAxisLineColor': '#c3c2b7', 'yAxisTickColor': '#c3c2b7'}}}}%%
 xychart-beta
     title "Monthly churn rate (churned items / active items)"
     x-axis ["Jul24","Aug","Sep","Oct","Nov","Dec","Jan25","Feb","Mar","Apr","May","Jun","Jul25","Aug","Sep","Oct","Nov","Dec","Jan26","Feb","Mar","Apr","May","Jun"]
@@ -101,6 +102,7 @@ recurring revenue lost.
 Raw volume for context — this is the series prior analyses reported as "+142% acceleration":
 
 ```mermaid
+%%{init: {'themeVariables': {'xyChart': {'backgroundColor': '#fcfcfb', 'plotColorPalette': '#eb6834', 'titleColor': '#0b0b0b', 'xAxisLabelColor': '#52514e', 'xAxisTitleColor': '#0b0b0b', 'xAxisLineColor': '#c3c2b7', 'xAxisTickColor': '#c3c2b7', 'yAxisLabelColor': '#52514e', 'yAxisTitleColor': '#0b0b0b', 'yAxisLineColor': '#c3c2b7', 'yAxisTickColor': '#c3c2b7'}}}}%%
 xychart-beta
     title "Churned items per month (volume only — misleading without the base)"
     x-axis ["Jul24","Aug","Sep","Oct","Nov","Dec","Jan25","Feb","Mar","Apr","May","Jun","Jul25","Aug","Sep","Oct","Nov","Dec","Jan26","Feb","Mar","Apr","May","Jun"]
@@ -142,6 +144,7 @@ tracked for a full year so every item has equal observation time.
 combined (17.9% of the whole cohort leaves in those two months alone).
 
 ```mermaid
+%%{init: {'themeVariables': {'xyChart': {'backgroundColor': '#fcfcfb', 'plotColorPalette': '#2a78d6', 'titleColor': '#0b0b0b', 'xAxisLabelColor': '#52514e', 'xAxisTitleColor': '#0b0b0b', 'xAxisLineColor': '#c3c2b7', 'xAxisTickColor': '#c3c2b7', 'yAxisLabelColor': '#52514e', 'yAxisTitleColor': '#0b0b0b', 'yAxisLineColor': '#c3c2b7', 'yAxisTickColor': '#c3c2b7'}}}}%%
 xychart-beta
     title "Survival curve — % of cohort still active, by month since activation"
     x-axis ["M0","M1","M2","M3","M4","M5","M6","M7","M8","M9","M10","M11"]
@@ -215,6 +218,7 @@ the active-base join.
 | 12 months | 25,806 | 9,950 | **38.6%** |
 
 ```mermaid
+%%{init: {'themeVariables': {'xyChart': {'backgroundColor': '#fcfcfb', 'plotColorPalette': '#1baf7a', 'titleColor': '#0b0b0b', 'xAxisLabelColor': '#52514e', 'xAxisTitleColor': '#0b0b0b', 'xAxisLineColor': '#c3c2b7', 'xAxisTickColor': '#c3c2b7', 'yAxisLabelColor': '#52514e', 'yAxisTitleColor': '#0b0b0b', 'yAxisLineColor': '#c3c2b7', 'yAxisTickColor': '#c3c2b7'}}}}%%
 xychart-beta
     title "12-month churn rate by plan term"
     x-axis ["1-month","3-month","6-month","12-month"]
@@ -260,6 +264,7 @@ still-active), autopay reduces the odds of leaving.
 (Cities with <3,000 cohort items excluded for stability.)
 
 ```mermaid
+%%{init: {'themeVariables': {'xyChart': {'backgroundColor': '#fcfcfb', 'plotColorPalette': '#4a3aa7', 'titleColor': '#0b0b0b', 'xAxisLabelColor': '#52514e', 'xAxisTitleColor': '#0b0b0b', 'xAxisLineColor': '#c3c2b7', 'xAxisTickColor': '#c3c2b7', 'yAxisLabelColor': '#52514e', 'yAxisTitleColor': '#0b0b0b', 'yAxisLineColor': '#c3c2b7', 'yAxisTickColor': '#c3c2b7'}}}}%%
 xychart-beta
     title "12-month churn rate by city (top and bottom 4 of 13 shown)"
     x-axis ["Kolkata","Mumbai","Bengaluru","Pune","Delhi","Hyderabad","Chandigarh","Jaipur"]
@@ -421,6 +426,7 @@ MRR lost — the single biggest product-level concentration in the data.
 | **10+** | **13,418** | **6.2%** | **191,922** | **25.8%** |
 
 ```mermaid
+%%{init: {'themeVariables': {'xyChart': {'backgroundColor': '#fcfcfb', 'plotColorPalette': '#e87ba4', 'titleColor': '#0b0b0b', 'xAxisLabelColor': '#52514e', 'xAxisTitleColor': '#0b0b0b', 'xAxisLineColor': '#c3c2b7', 'xAxisTickColor': '#c3c2b7', 'yAxisLabelColor': '#52514e', 'yAxisTitleColor': '#0b0b0b', 'yAxisLineColor': '#c3c2b7', 'yAxisTickColor': '#c3c2b7'}}}}%%
 xychart-beta
     title "Share of churned items by customer's churn-volume bucket"
     x-axis ["1 item","2 items","3-4 items","5-9 items","10+ items"]
