@@ -22,18 +22,20 @@ The full 12-month topic breakdown is below (4 weeks × 5 days per month):
 
 # Daily Data Lesson — 12-Month Curriculum
 
-> Calendar-month based: the topic for each month is fixed below.
-> 4 weeks × 5 days (Mon–Fri) = 20 lessons per topic.
-> Cycle starts in June. Months 4 (April) and 5 (May) loop back to the first two topics.
+> **Anchor-date based** (NOT calendar-month based):
+> Lesson 1 = 2026-10-12. Count elapsed weekdays from that date to determine the current lesson.
+> 4 weeks × 5 days (Mon–Fri) = 20 lessons per topic block.
+> After 12 blocks (240 lessons), the cycle repeats from block 0.
+> The "Month N" labels below are section names only — Step 2 maps block → section.
 >
 > Depth standard: every lesson must cover the WHY, edge cases, and practical scenarios —
 > not surface-level definitions. Assume strong data engineering background.
 >
-> **Topic schedule:**
-> Jun=Databricks · Jul=PySpark · Aug=Statistics · Sep=Kafka & Streaming
-> Oct=Data Modeling · Nov=Python for DE · Dec=Airflow & Orchestration
-> Jan=dbt · Feb=Data Quality & Observability · Mar=Cloud Data Architecture
-> Apr=Databricks (cycle) · May=PySpark (cycle)
+> **Topic block sequence (0-indexed from anchor date):**
+> 0=Databricks · 1=PySpark · 2=Statistics · 3=Kafka & Streaming
+> 4=Data Modeling · 5=Python for DE · 6=Airflow & Orchestration
+> 7=dbt · 8=Data Quality & Observability · 9=Cloud Data Architecture
+> 10=Databricks (cycle) · 11=PySpark (cycle) → then repeats from 0
 
 ---
 
@@ -371,7 +373,7 @@ The full 12-month topic breakdown is below (4 weeks × 5 days per month):
 
 The curriculum uses an **anchor-date counter**, not calendar dates.
 
-**Anchor date:** 2026-06-26 = Lesson 1 (Databricks & Delta Lake, Week 1, Day 1)
+**Anchor date:** 2026-10-12 = Lesson 1 (Databricks & Delta Lake, Week 1, Day 1)
 
 **Algorithm:**
 1. Count weekdays (Mon–Fri) elapsed from anchor date to today, inclusive → `lesson_number`

@@ -1,7 +1,7 @@
 # Daily Data Lesson — 12-Month Curriculum
 
 > **Anchor-date based** (NOT calendar-month based):
-> Lesson 1 = 2026-06-26. Count elapsed weekdays from that date to determine the current lesson.
+> Lesson 1 = 2026-10-12. Count elapsed weekdays from that date to determine the current lesson.
 > 4 weeks × 5 days (Mon–Fri) = 20 lessons per topic block.
 > After 12 blocks (240 lessons), the cycle repeats from block 0.
 >
