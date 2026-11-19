@@ -1,33 +1,36 @@
 <section id="worked">
 <p class="eyebrow">15-DAY CHURN MODEL · AUGUST-2026 JOINERS · WHAT WORKED</p>
-<h2>Return depth, then service requests, lifted precision at the top</h2>
+<h2>Join days, checkout facts and upsells nearly doubled PR-AUC</h2>
 <div class="row">
 <div class="chart">
 <h3>Best PR-AUC by version, held-out customers</h3>
 <div class="cols">
-<div class="col"><p class="val">0.148</p><div class="bar" style="height:356px"></div><p class="lab">v1</p><p class="sub">with days since joining</p></div>
-<div class="col"><p class="val">0.084</p><div class="bar" style="height:202px"></div><p class="lab">v2</p><p class="sub">app only, 12 columns</p></div>
-<div class="col"><p class="val">0.084</p><div class="bar" style="height:202px"></div><p class="lab">v4</p><p class="sub">app only, 4 columns</p></div>
-<div class="col"><p class="val">0.104</p><div class="bar" style="height:250px"></div><p class="lab">v5</p><p class="sub">+ return depth</p></div>
-<div class="col"><p class="val val-hi">0.113</p><div class="bar bar-hi" style="height:272px"></div><p class="lab">v6</p><p class="sub">+ service requests (test)</p></div>
+<div class="col"><p class="val">0.148</p><div class="bar" style="height:265px"></div><p class="lab">v1</p><p class="sub">with join days</p></div>
+<div class="col"><p class="val">0.084</p><div class="bar" style="height:150px"></div><p class="lab">v2</p><p class="sub">app only</p></div>
+<div class="col"><p class="val">0.084</p><div class="bar" style="height:150px"></div><p class="lab">v4</p><p class="sub">4 columns</p></div>
+<div class="col"><p class="val">0.104</p><div class="bar" style="height:186px"></div><p class="lab">v5</p><p class="sub">+ return depth</p></div>
+<div class="col"><p class="val">0.113</p><div class="bar" style="height:202px"></div><p class="lab">v6</p><p class="sub">+ service requests</p></div>
+<div class="col"><p class="val val-hi">0.199</p><div class="bar bar-hi" style="height:356px"></div><p class="lab">v7</p><p class="sub">+ join days, orders</p></div>
 </div>
 </div>
 <div class="cards">
-<div class="card"><p class="big">15.2%</p><p class="cap">precision in the riskiest 5%, was 13.5%</p></div>
-<div class="card"><p class="big">+24%</p><p class="cap">PR-AUC 0.084 → 0.104, same customers</p></div>
-<div class="card"><p class="big">4 / 4</p><p class="cap">folds improved, mean 0.090 → 0.106</p></div>
+<div class="card"><p class="big">20.1%</p><p class="cap">precision in the riskiest 5%, was 16.2% (v6)</p></div>
+<div class="card"><p class="big">0.188</p><p class="cap">PR-AUC, 4-fold, was 0.112 (v6)</p></div>
+<div class="card"><p class="big">0.138</p><p class="cap">within-day PR-AUC, was 0.108: real gain</p></div>
 </div>
 </div>
-<p class="footer">Held-out customers, data to 18-Nov-2026 · random = 2.6% · gradient boosting · v6 = local test</p>
+<p class="footer">Held-out customers, data to 18-Nov-2026 · random = 2.6% · gradient boosting · v6-v7 = local test</p>
 <aside>Question: will a customer place the churning request in the next 15 days? August-2026 joiners, scored on days 15, 30, 45, 60 and 75 after joining; 1 in 4 customers held out (user_id % 4 = 0), 18,465 test rows, 479 churners, 2.6% base rate.
 
 Return depth = the deepest step a customer reached in the return flow before the scoring day: 1 opened the return screen, 2 selected items, 3 selected a reason, 4 saw the retention pitch, 5 declined the offers or reached the pickup quote. Days on which they submitted a return are left out, so depth only comes from flows they did not submit. Plus the days since that deepest step.
 
 Why it works: churn in the next 15 days is 5.4% for customers who only opened the return screen, 14.9% for those who selected items and 15.3% for those who declined the offers. For a visit in the last 7 days: 8.9% vs about 20%.
 
-v1 scored highest because it included days since joining: churn rises from 1.0% on day 15 to 7.7% on day 75. It was removed in v2 to keep the model to app behaviour. Adding the scoring day back was tested (PR-AUC about 0.135-0.139) and is an open decision.
+v1 scored highest because it included days since joining: churn rises from 1.0% on day 15 to 7.7% on day 75. It was removed in v2 to keep the model to app behaviour, and added back in v7 as a switchable block once we found it measures closeness to the lock-in end (about day 91), which is known when scoring.
 
 v6 (local test on warehouse data, 19-Nov): service requests = the customer's product concerns (submitted, still open, service required, replacement, reopened, days since the last one), built as an optional block that can be switched off. On its own a concern does not predict churn, but among return-flow visitors a concern halves the churn rate (fixing, not leaving), so the model drops false alarms: 4-fold PR-AUC 0.106 -> 0.112 (gradient boosting), 0.097 -> 0.105 (logistic regression), better on 4 / 4 folds. A concern cancelled after submission counts as closed (fixed 19-Nov).
+
+v7 (local test, 19-Nov): three optional blocks. Days since joining: every lock-in ends about day 91, so churn requests cluster just before it (pooled PR-AUC +0.037). Checkout facts: items, spend, discount, platform, delivery choices (bigger baskets stay; mobile-web buyers churn more). Upsell orders: customers who order more after joining churn at 1.2% vs 2.9%. 4-fold vs v6: PR-AUC 0.112 -> 0.188, within-day 0.108 -> 0.138, ROC 0.693 -> 0.780, top 10% 11.6% -> 13.5%; every metric equal or better. Within-day PR-AUC = PR-AUC inside each scoring day, averaged, so knowing the day cannot raise it.
 
 PR-AUC = precision averaged over the whole ranked list; random = the base rate.</aside>
 </section>

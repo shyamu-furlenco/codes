@@ -9,13 +9,17 @@
 <tr><td>v4</td><td>18-Nov</td><td>4 columns: events + days since last</td><td>0.084</td><td>13.3%</td><td>10.6%</td><td>No change</td></tr>
 <tr><td>v5</td><td>19-Nov</td><td>+ Return depth: deepest step, days since</td><td>0.104</td><td>15.2%</td><td>10.6%</td><td class="up">Up 0.020</td></tr>
 <tr><td>v6</td><td>19-Nov</td><td>+ Service requests (optional block)</td><td>0.113</td><td>15.3%</td><td>10.7%</td><td class="up">Up 0.009 (test)</td></tr>
+<tr><td>test</td><td>19-Nov</td><td>Return use in M1 → M2 → M3</td><td>–</td><td>–</td><td>–</td><td>Not added</td></tr>
+<tr><td>v7</td><td>19-Nov</td><td>+ Join days, checkout, upsell orders</td><td>0.199</td><td>19.0%</td><td>12.9%</td><td class="up">Up 0.086 (test)</td></tr>
 </table>
 <p class="footer">Best model per version, held-out customers · random = 2.6% · source: churn_feature_table_aug change log and run log</p>
 <aside>Each row is the best model of that version on held-out customers (1 in 4 customers). Rows on different days use slightly different data, so read differences under about 0.005 PR-AUC as noise. v5 is compared with the same run's baseline (0.084), so its +0.020 is like for like.
 
 Top 5% / Top 10% = precision among the riskiest 5% / 10% of rows (share who really churned in the next 15 days).
 
-Tested, not added: the scoring day as a feature lifts 4-fold PR-AUC to 0.135 (baseline) / 0.139 (with depth) and top 5% precision to about 19%; not added because it is not app behaviour. Open decision for the team.
+Month pattern (test): return-flow use in M1, M2 and M3 looked like +0.024 PR-AUC, but the flags reveal the scoring day (M3 is only visible on day 75); with the day in the model, and measured within each scoring day, it adds 0. Not added.
+
+v7 adds days since joining (lock-in ends about day 91), checkout facts and upsell orders, each as an optional block that can be switched off. 4-fold: PR-AUC 0.188, within-day 0.138, every metric equal or better than v6.
 
 How this is kept up to date: the notebook's run-log cell saves every run's metrics to churn_feature_table_aug_run_log.csv, and the change log at the top of the notebook gets a row per change. This slide is updated from them.</aside>
 </section>
