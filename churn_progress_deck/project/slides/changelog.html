@@ -1,0 +1,20 @@
+<section id="changelog">
+<p class="eyebrow">TRACKER · UPDATED AFTER EACH RUN</p>
+<h2>Change log: every version and what it did to precision</h2>
+<table class="log">
+<tr><th style="width:8%">Version</th><th style="width:9%">Date</th><th style="width:39%">What changed</th><th style="width:11%">PR-AUC</th><th style="width:10%">Top 5%</th><th style="width:10%">Top 10%</th><th style="width:13%">Effect</th></tr>
+<tr><td>v1</td><td>17-Nov</td><td>Return flow + dues, plus days since joining and renewal</td><td>0.148</td><td>–</td><td>–</td><td>Start</td></tr>
+<tr><td>v2</td><td>17-Nov</td><td>Removed days since joining and renewal: app behaviour only</td><td>0.084</td><td>–</td><td>10.1%</td><td class="down">Down 0.064</td></tr>
+<tr><td>v3</td><td>17-Nov</td><td>8 period counts (last 7 days, 8-14, 15-30, older)</td><td>–</td><td>–</td><td>–</td><td>Not run</td></tr>
+<tr><td>v4</td><td>18-Nov</td><td>4 columns: events + days since last (return flow, dues)</td><td>0.084</td><td>13.3%</td><td>10.6%</td><td>No change</td></tr>
+<tr><td>v5</td><td>19-Nov</td><td>+ Return depth: deepest step reached, days since it</td><td>0.104</td><td>15.2%</td><td>10.6%</td><td class="up">Up 0.020</td></tr>
+</table>
+<p class="footer">Best model per version, held-out customers · random = 2.6% · source: churn_feature_table_aug change log and run log</p>
+<aside>Each row is the best model of that version on held-out customers (1 in 4 customers). Rows on different days use slightly different data, so read differences under about 0.005 PR-AUC as noise. v5 is compared with the same run's baseline (0.084), so its +0.020 is like for like.
+
+Top 5% / Top 10% = precision among the riskiest 5% / 10% of rows (share who really churned in the next 15 days).
+
+Tested, not added: the scoring day as a feature lifts 4-fold PR-AUC to 0.135 (baseline) / 0.139 (with depth) and top 5% precision to about 19%; not added because it is not app behaviour. Open decision for the team.
+
+How this is kept up to date: the notebook's run-log cell saves every run's metrics to churn_feature_table_aug_run_log.csv, and the change log at the top of the notebook gets a row per change. This slide is updated from them.</aside>
+</section>

@@ -1,0 +1,30 @@
+<section id="worked">
+<p class="eyebrow">15-DAY CHURN MODEL · AUGUST-2026 JOINERS · WHAT WORKED</p>
+<h2>Return depth lifted precision at the top of the call list</h2>
+<div class="row">
+<div class="chart">
+<h3>Best PR-AUC by version, held-out customers</h3>
+<div class="cols">
+<div class="col"><p class="val">0.148</p><div class="bar" style="height:356px"></div><p class="lab">v1</p><p class="sub">with days since joining</p></div>
+<div class="col"><p class="val">0.084</p><div class="bar" style="height:202px"></div><p class="lab">v2</p><p class="sub">app only, 12 columns</p></div>
+<div class="col"><p class="val">0.084</p><div class="bar" style="height:202px"></div><p class="lab">v4</p><p class="sub">app only, 4 columns</p></div>
+<div class="col"><p class="val val-hi">0.104</p><div class="bar bar-hi" style="height:250px"></div><p class="lab">v5</p><p class="sub">+ return depth</p></div>
+</div>
+</div>
+<div class="cards">
+<div class="card"><p class="big">15.2%</p><p class="cap">precision in the riskiest 5%, was 13.5%</p></div>
+<div class="card"><p class="big">+24%</p><p class="cap">PR-AUC 0.084 → 0.104, same customers</p></div>
+<div class="card"><p class="big">4 / 4</p><p class="cap">folds improved, mean 0.090 → 0.106</p></div>
+</div>
+</div>
+<p class="footer">Held-out customers, data to 18-Nov-2026 · random picking = 2.6% precision · gradient boosting</p>
+<aside>Question: will a customer place the churning request in the next 15 days? August-2026 joiners, scored on days 15, 30, 45, 60 and 75 after joining; 1 in 4 customers held out (user_id % 4 = 0), 18,465 test rows, 479 churners, 2.6% base rate.
+
+Return depth = the deepest step a customer reached in the return flow before the scoring day: 1 opened the return screen, 2 selected items, 3 selected a reason, 4 saw the retention pitch, 5 declined the offers or reached the pickup quote. Days on which they submitted a return are left out, so depth only comes from flows they did not submit. Plus the days since that deepest step.
+
+Why it works: churn in the next 15 days is 5.4% for customers who only opened the return screen, 14.9% for those who selected items and 15.3% for those who declined the offers. For a visit in the last 7 days: 8.9% vs about 20%.
+
+v1 scored highest because it included days since joining: churn rises from 1.0% on day 15 to 7.7% on day 75. It was removed in v2 to keep the model to app behaviour. Adding the scoring day back was tested (PR-AUC about 0.135-0.139) and is an open decision.
+
+PR-AUC = precision averaged over the whole ranked list; random = the base rate.</aside>
+</section>

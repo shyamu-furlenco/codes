@@ -1,0 +1,72 @@
+:root {
+  --dark: #14213D;
+  --light: #FBFBF8;
+  --alt: #F1EFE8;
+  --soft: #4A5568;
+  --accent-text: #B8441A;
+  --accent: #D9541E;
+  --slate: #5B6B8C;
+  --grey: #B9B6AC;
+}
+
+body { font-family: 'Inter', Arial, sans-serif; color: #14213D; }
+
+section {
+  padding: 128px 128px 160px;
+  background: #FBFBF8;
+  color: #14213D;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  counter-increment: page;
+}
+section.alt { background: #F1EFE8; }
+
+.eyebrow { font-size: 24px; font-weight: 600; color: #B8441A; letter-spacing: 2px; margin: 0 0 16px 0; }
+h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 60px; font-weight: 700; line-height: 1.1; margin: 0 0 48px 0; color: #14213D; }
+h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weight: 600; line-height: 1.2; margin: 0 0 24px 0; color: #14213D; }
+.footer { position: absolute; left: 128px; bottom: 64px; width: 1664px; font-size: 24px; color: #4A5568; margin: 0; }
+
+/* two-column body */
+.row { display: flex; gap: 80px; flex: 1; }
+
+/* slide 1: column chart */
+.chart { width: 1040px; display: flex; flex-direction: column; }
+.cols { display: flex; gap: 40px; align-items: flex-end; flex: 1; }
+.col { width: 230px; display: flex; flex-direction: column; align-items: center; }
+.val { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 36px; font-weight: 700; color: #14213D; margin: 0 0 8px 0; }
+.col .val-hi { color: #B8441A; }
+.bar { width: 160px; background: #B9B6AC; border-radius: 8px 8px 0 0; }
+.bar-hi { background: #D9541E; }
+.lab { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weight: 700; color: #14213D; margin: 16px 0 4px 0; }
+.sub { font-size: 24px; color: #4A5568; text-align: center; margin: 0; line-height: 1.25; }
+
+/* slide 1: big-number cards */
+.cards { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.card { background: #F1EFE8; border-radius: 16px; padding: 24px 32px; display: flex; flex-direction: column; }
+.card .big { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 64px; font-weight: 700; line-height: 1.1; color: #B8441A; margin: 0; }
+.card .cap { font-size: 26px; line-height: 1.3; color: #14213D; margin: 4px 0 0 0; }
+
+/* slide 2: misses */
+.misses { width: 620px; display: flex; flex-direction: column; gap: 32px; }
+.miss { display: flex; flex-direction: column; border-left: 6px solid #5B6B8C; padding: 0 0 0 24px; }
+.miss .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 52px; font-weight: 700; line-height: 1.15; color: #14213D; margin: 0; }
+.miss .txt { font-size: 26px; line-height: 1.3; color: #4A5568; margin: 4px 0 0 0; }
+
+/* slide 2: funnel */
+.funnel { flex: 1; display: flex; flex-direction: column; }
+.frow { display: flex; align-items: center; gap: 20px; margin: 0 0 8px 0; }
+.fl { width: 270px; font-size: 24px; text-align: right; color: #14213D; margin: 0; }
+.fbox { width: 520px; display: flex; justify-content: center; }
+.fbar { height: 46px; background: #5B6B8C; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+.fbar-hi { background: #B8441A; }
+.fbar .fn { font-size: 24px; font-weight: 600; color: #FBFBF8; margin: 0; }
+.fr { width: 120px; font-size: 24px; color: #4A5568; margin: 0; }
+.fhead { font-size: 24px; color: #4A5568; margin: 0 0 16px 0; }
+.callout { background: #FBFBF8; border-left: 6px solid #B8441A; border-radius: 8px; padding: 20px 28px; margin: 14px 0 0 0; }
+.callout p { font-size: 26px; line-height: 1.35; color: #14213D; margin: 0; }
+
+/* slide 3: change log */
+.log { font-size: 26px; color: #14213D; width: 1664px; }
+.up { color: #B8441A; }
+.down { color: #2A5BB8; }
