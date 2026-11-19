@@ -9,7 +9,7 @@
 <div class="col"><p class="val">0.084</p><div class="bar" style="height:202px"></div><p class="lab">v2</p><p class="sub">app only, 12 columns</p></div>
 <div class="col"><p class="val">0.084</p><div class="bar" style="height:202px"></div><p class="lab">v4</p><p class="sub">app only, 4 columns</p></div>
 <div class="col"><p class="val">0.104</p><div class="bar" style="height:250px"></div><p class="lab">v5</p><p class="sub">+ return depth</p></div>
-<div class="col"><p class="val val-hi">0.111</p><div class="bar bar-hi" style="height:267px"></div><p class="lab">v6</p><p class="sub">+ service requests (test)</p></div>
+<div class="col"><p class="val val-hi">0.113</p><div class="bar bar-hi" style="height:272px"></div><p class="lab">v6</p><p class="sub">+ service requests (test)</p></div>
 </div>
 </div>
 <div class="cards">
@@ -27,7 +27,7 @@ Why it works: churn in the next 15 days is 5.4% for customers who only opened th
 
 v1 scored highest because it included days since joining: churn rises from 1.0% on day 15 to 7.7% on day 75. It was removed in v2 to keep the model to app behaviour. Adding the scoring day back was tested (PR-AUC about 0.135-0.139) and is an open decision.
 
-v6 (local test on warehouse data, 19-Nov): service requests = the customer's product concerns (submitted, still open, service required, replacement, reopened, days since the last one), built as an optional block that can be switched off. On its own a concern does not predict churn, but among return-flow visitors a concern halves the churn rate (fixing, not leaving), so the model drops false alarms: 4-fold PR-AUC 0.106 -> 0.114, better on 4 / 4 folds.
+v6 (local test on warehouse data, 19-Nov): service requests = the customer's product concerns (submitted, still open, service required, replacement, reopened, days since the last one), built as an optional block that can be switched off. On its own a concern does not predict churn, but among return-flow visitors a concern halves the churn rate (fixing, not leaving), so the model drops false alarms: 4-fold PR-AUC 0.106 -> 0.112 (gradient boosting), 0.097 -> 0.105 (logistic regression), better on 4 / 4 folds. A concern cancelled after submission counts as closed (fixed 19-Nov).
 
 PR-AUC = precision averaged over the whole ranked list; random = the base rate.</aside>
 </section>
