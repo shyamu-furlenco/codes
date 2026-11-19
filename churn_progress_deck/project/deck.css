@@ -32,8 +32,8 @@ h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weig
 
 /* slide 1: column chart */
 .chart { width: 1040px; display: flex; flex-direction: column; }
-.cols { display: flex; gap: 40px; align-items: flex-end; flex: 1; }
-.col { width: 230px; display: flex; flex-direction: column; align-items: center; }
+.cols { display: flex; gap: 22px; align-items: flex-end; flex: 1; }
+.col { width: 190px; display: flex; flex-direction: column; align-items: center; }
 .val { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 36px; font-weight: 700; color: #14213D; margin: 0 0 8px 0; }
 .col .val-hi { color: #B8441A; }
 .bar { width: 160px; background: #B9B6AC; border-radius: 8px 8px 0 0; }
