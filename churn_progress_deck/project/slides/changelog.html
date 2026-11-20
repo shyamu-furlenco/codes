@@ -12,11 +12,14 @@
 <tr><td>test</td><td>19-Nov</td><td>Return use in M1 → M2 → M3</td><td>–</td><td>–</td><td>–</td><td>Not added</td></tr>
 <tr><td>v7</td><td>19-Nov</td><td>+ Join days, checkout, upsell orders</td><td>0.199</td><td>19.0%</td><td>12.9%</td><td class="up">Up 0.086</td></tr>
 <tr><td>v7.1</td><td>20-Nov</td><td>Cancelled orders removed as of each day</td><td>0.197</td><td>19.1%</td><td>12.6%</td><td>Same (noise)</td></tr>
+<tr><td>v8</td><td>20-Nov</td><td>+ App behaviour: autopay, tenure, shopping</td><td>0.202</td><td>20.7%</td><td>13.5%</td><td class="up">Up 0.005 (test)</td></tr>
 </table>
 <p class="footer">Best model per version, held-out customers · random = 2.6% · source: churn_feature_table_aug change log and run log</p>
 <aside>Each row is the best model of that version on held-out customers (1 in 4 customers). Rows on different days use slightly different data, so read differences under about 0.005 PR-AUC as noise. v5 is compared with the same run's baseline (0.084), so its +0.020 is like for like.
 
 Top 5% / Top 10% = precision among the riskiest 5% / 10% of rows (share who really churned in the next 15 days).
+
+v8 (20-Nov, local test): app behaviour (autopay / renewal pages, tenure extension, shopping), chosen with an event screen of about 320 MoEngage events. On this table's single held-out group the gain is +0.005 (0.197 -> 0.202); on all 4 customer folds it is +0.014 PR-AUC and +0.014 within-day PR-AUC, 4/4 folds, every metric equal or better.
 
 Month pattern (test): return-flow use in M1, M2 and M3 looked like +0.024 PR-AUC, but the flags reveal the scoring day (M3 is only visible on day 75); with the day in the model, and measured within each scoring day, it adds 0. Not added.
 
