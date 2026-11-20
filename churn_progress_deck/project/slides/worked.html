@@ -19,7 +19,7 @@
 <div class="card"><p class="big">0.138</p><p class="cap">within-day PR-AUC, was 0.108: real gain</p></div>
 </div>
 </div>
-<p class="footer">Held-out customers, data to 18-Nov-2026 · random = 2.6% · gradient boosting · v6-v7 = local test</p>
+<p class="footer">Held-out customers, data to 18-Nov-2026 · random = 2.6% · gradient boosting · v7 confirmed on the notebook run, 20-Nov</p>
 <aside>Question: will a customer place the churning request in the next 15 days? August-2026 joiners, scored on days 15, 30, 45, 60 and 75 after joining; 1 in 4 customers held out (user_id % 4 = 0), 18,465 test rows, 479 churners, 2.6% base rate.
 
 Return depth = the deepest step a customer reached in the return flow before the scoring day: 1 opened the return screen, 2 selected items, 3 selected a reason, 4 saw the retention pitch, 5 declined the offers or reached the pickup quote. Days on which they submitted a return are left out, so depth only comes from flows they did not submit. Plus the days since that deepest step.

@@ -10,7 +10,8 @@
 <tr><td>v5</td><td>19-Nov</td><td>+ Return depth: deepest step, days since</td><td>0.104</td><td>15.2%</td><td>10.6%</td><td class="up">Up 0.020</td></tr>
 <tr><td>v6</td><td>19-Nov</td><td>+ Service requests (optional block)</td><td>0.113</td><td>15.3%</td><td>10.7%</td><td class="up">Up 0.009 (test)</td></tr>
 <tr><td>test</td><td>19-Nov</td><td>Return use in M1 → M2 → M3</td><td>–</td><td>–</td><td>–</td><td>Not added</td></tr>
-<tr><td>v7</td><td>19-Nov</td><td>+ Join days, checkout, upsell orders</td><td>0.199</td><td>19.0%</td><td>12.9%</td><td class="up">Up 0.086 (test)</td></tr>
+<tr><td>v7</td><td>19-Nov</td><td>+ Join days, checkout, upsell orders</td><td>0.199</td><td>19.0%</td><td>12.9%</td><td class="up">Up 0.086</td></tr>
+<tr><td>v7.1</td><td>20-Nov</td><td>Cancelled orders removed as of each day</td><td>0.197</td><td>19.1%</td><td>12.6%</td><td>Same (noise)</td></tr>
 </table>
 <p class="footer">Best model per version, held-out customers · random = 2.6% · source: churn_feature_table_aug change log and run log</p>
 <aside>Each row is the best model of that version on held-out customers (1 in 4 customers). Rows on different days use slightly different data, so read differences under about 0.005 PR-AUC as noise. v5 is compared with the same run's baseline (0.084), so its +0.020 is like for like.
@@ -19,7 +20,9 @@ Top 5% / Top 10% = precision among the riskiest 5% / 10% of rows (share who real
 
 Month pattern (test): return-flow use in M1, M2 and M3 looked like +0.024 PR-AUC, but the flags reveal the scoring day (M3 is only visible on day 75); with the day in the model, and measured within each scoring day, it adds 0. Not added.
 
-v7 adds days since joining (lock-in ends about day 91), checkout facts and upsell orders, each as an optional block that can be switched off. 4-fold: PR-AUC 0.188, within-day 0.138, every metric equal or better than v6.
+v7 adds days since joining (lock-in ends about day 91), checkout facts and upsell orders, each as an optional block that can be switched off. Confirmed on the notebook run (20-Nov): held-out PR-AUC 0.199, ROC 0.785, within-day 0.136; every metric equal or better than v6.
+
+v7.1 (20-Nov) double-checked every order rule: an order, item or upsell counts on a scoring day only if it was not cancelled before that day (a cancelled upsell drops out from its cancellation day; most are cancelled the same day). Delivery slot, early delivery and autopay flags removed (no signal). Scores unchanged within noise (4-fold PR-AUC 0.187 vs 0.188).
 
 How this is kept up to date: the notebook's run-log cell saves every run's metrics to churn_feature_table_aug_run_log.csv, and the change log at the top of the notebook gets a row per change. This slide is updated from them.</aside>
 </section>
