@@ -1,25 +1,19 @@
 <section id="changelog">
 <p class="eyebrow">TRACKER · UPDATED AFTER EACH RUN</p>
-<h2>Change log: every version and what it did to precision</h2>
+<h2>Change log: every version, every metric</h2>
 <table class="log">
-<tr><th style="width:8%">Version</th><th style="width:9%">Date</th><th style="width:39%">What changed</th><th style="width:11%">PR-AUC</th><th style="width:10%">Top 5%</th><th style="width:10%">Top 10%</th><th style="width:13%">Effect</th></tr>
-<tr><td>v1</td><td>17-Nov</td><td>App + dues + join days + renewal</td><td>0.148</td><td>–</td><td>–</td><td>Start</td></tr>
-<tr><td>v2</td><td>17-Nov</td><td>Removed join days: app only</td><td>0.084</td><td>–</td><td>10.1%</td><td class="down">Down 0.064</td></tr>
-<tr><td>v3</td><td>17-Nov</td><td>8 period counts</td><td>–</td><td>–</td><td>–</td><td>Not run</td></tr>
-<tr><td>v4</td><td>18-Nov</td><td>4 columns: events + days since last</td><td>0.084</td><td>13.3%</td><td>10.6%</td><td>No change</td></tr>
-<tr><td>v5</td><td>19-Nov</td><td>+ Return depth: deepest step, days since</td><td>0.104</td><td>15.2%</td><td>10.6%</td><td class="up">Up 0.020</td></tr>
-<tr><td>v6</td><td>19-Nov</td><td>+ Service requests (optional block)</td><td>0.113</td><td>15.3%</td><td>10.7%</td><td class="up">Up 0.009 (test)</td></tr>
-<tr><td>test</td><td>19-Nov</td><td>Return use in M1 → M2 → M3</td><td>–</td><td>–</td><td>–</td><td>Not added</td></tr>
-<tr><td>v7</td><td>19-Nov</td><td>+ Join days, checkout, upsell orders</td><td>0.199</td><td>19.0%</td><td>12.9%</td><td class="up">Up 0.086</td></tr>
-<tr><td>v7.1</td><td>20-Nov</td><td>Cancelled orders removed as of each day</td><td>0.197</td><td>19.1%</td><td>12.6%</td><td>Same (noise)</td></tr>
-<tr><td>v8</td><td>20-Nov</td><td>+ App behaviour: autopay, tenure, shopping</td><td>0.202</td><td>20.7%</td><td>13.5%</td><td class="up">Up 0.005 (test)</td></tr>
+<tr><th style="width:7%">Version</th><th style="width:35%">What changed</th><th style="width:10%">PR-AUC</th><th style="width:10%">ROC-AUC</th><th style="width:12%">Precision top 10%</th><th style="width:12%">Recall top 10%</th><th style="width:14%">Accuracy top 10%</th></tr>
+<tr><td>v1</td><td>App + dues + join days + renewal</td><td>0.148*</td><td>0.765*</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>v2</td><td>Removed join days: app only</td><td>0.084*</td><td>0.675*</td><td>10.1%*</td><td>40%*</td><td>–</td></tr>
+<tr><td>v4</td><td>4 columns: events + days since last</td><td>0.090</td><td>0.680</td><td>11.3%</td><td>40.8%</td><td>89.50%</td></tr>
+<tr><td>v5</td><td>+ Return depth</td><td>0.106</td><td>0.682</td><td>11.3%</td><td>40.8%</td><td>89.49%</td></tr>
+<tr><td>v6</td><td>+ Service requests</td><td>0.113</td><td>0.693</td><td>11.6%</td><td>41.8%</td><td>89.55%</td></tr>
+<tr><td>test</td><td>Return use in M1 → M2 → M3</td><td>not added</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>v7.1</td><td>+ Join days, checkout, upsell orders</td><td>0.187</td><td>0.781</td><td>13.4%</td><td>48.3%</td><td>89.91%</td></tr>
+<tr><td><b>v8</b></td><td><b>+ App behaviour: autopay, tenure, shopping</b></td><td class="up"><b>0.201</b></td><td class="up"><b>0.791</b></td><td class="up"><b>13.8%</b></td><td class="up"><b>49.8%</b></td><td class="up"><b>89.98%</b></td></tr>
 </table>
-<p class="footer">Best model per version, held-out customers · random = 2.6% · source: churn_feature_table_aug change log and run log</p>
-<aside>Each row is the best model of that version on held-out customers (1 in 4 customers). Rows on different days use slightly different data, so read differences under about 0.005 PR-AUC as noise. v5 is compared with the same run's baseline (0.084), so its +0.020 is like for like.
-
-Top 5% / Top 10% = precision among the riskiest 5% / 10% of rows (share who really churned in the next 15 days).
-
-v8 (20-Nov, local test): app behaviour (autopay / renewal pages, tenure extension, shopping), chosen with an event screen of about 320 MoEngage events. On this table's single held-out group the gain is +0.005 (0.197 -> 0.202); on all 4 customer folds it is +0.014 PR-AUC and +0.014 within-day PR-AUC, 4/4 folds, every metric equal or better.
+<p class="footer">4-fold mean, same data and code, gradient boosting · * older held-out run · always "no churn" = 97.23% accurate</p>
+<aside>v4 to v8 are recomputed on one dataset (data to 18-Nov) with the same code, so every metric compares like for like (4-fold mean, gradient boosting). v1 and v2 (marked *) are from older held-out runs and cannot be recomputed. Top 10% = the riskiest 10% of rows flagged as churners: precision = share of flagged rows that churn, recall = share of all churners flagged, accuracy = share of all rows judged right. Saying nobody churns is 97.23% accurate, so accuracy at a 10% list is lower by design and is read only as up or down between versions. At a fixed list size the three move together. v7 (before the cancellation fix) is replaced by v7.1. Your 20-Nov notebook run confirmed v8: 4-fold PR-AUC 0.203, within-day 0.150, ROC 0.793.
 
 Month pattern (test): return-flow use in M1, M2 and M3 looked like +0.024 PR-AUC, but the flags reveal the scoring day (M3 is only visible on day 75); with the day in the model, and measured within each scoring day, it adds 0. Not added.
 
