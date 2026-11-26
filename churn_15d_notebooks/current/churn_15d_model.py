@@ -11,7 +11,7 @@
 # MAGIC | 1. Settings | everything you change between runs | – |
 # MAGIC | 2. Data and features | reads the data and builds one row per customer per scoring day, using only what happened before that day | the short printout under each cell |
 # MAGIC | 3. Sanity checks | 13 automatic checks of the output: no future data, label rules, no feature that gives the answer away, a shuffled-label test | **all PASS** (a FAIL stops the run from being logged) |
-# MAGIC | 4. Results | current model vs the previous version vs the baseline on all 9 metrics, the no-harm check, each scoring day | the 4-fold table and the no-harm line |
+# MAGIC | 4. Results | current model vs the previous version, the first model (v4) and two no-model benchmarks (random, a simple rule) on all 9 metrics, the no-harm check, each scoring day | the 4-fold table and the no-harm line |
 # MAGIC
 # MAGIC Each run is logged to MLflow (`churn_15d_experiment` in this folder: 11 numbers per run, open it to sort and compare).
 # MAGIC Scores of all runs, change log and feature dictionary: `churn_15d_history`. Deep checks when adding or removing features:
@@ -22,8 +22,8 @@
 # =============================================================================
 #  1. SETTINGS: the only cell you normally edit
 # =============================================================================
-VERSION = "v11"
-CHANGE = "Weekly scoring days 14-84 (was 15/30/45/60/75), same 15-day horizon; alert simulation added"
+VERSION = "v11.1"
+CHANGE = "No-model benchmarks (random, simple rule) added to results and chart; baseline renamed first model (v4); model unchanged"
 
 # cohort: customers whose first rental item was delivered or activated in these dates
 ACQ_FROM, ACQ_TO = "2026-08-01", "2026-08-31"
@@ -899,7 +899,10 @@ else:
 
 # MAGIC %md
 # MAGIC ## 4. Results
-# MAGIC The current model (`CURRENT_BLOCKS`) against the previous version (`REFERENCE_BLOCKS`) and the baseline, on the same rows:
+# MAGIC The current model (`CURRENT_BLOCKS`) against the previous version (`REFERENCE_BLOCKS`), the first model (v4: return-page and
+# MAGIC dues counts only) and two **no-model benchmarks**, all on the same rows: **random** (no information at all) and a **simple rule**
+# MAGIC (customers sorted by the deepest return step they reached, then by how recently: what the team could do without any model).
+# MAGIC The gap between the simple rule and the current model is what the model adds.
 # MAGIC 4-fold (each customer group held out once), all 9 metrics, the no-harm check, and the current model by scoring day.
 # MAGIC Accuracy is shown next to "always say no churn" (about 98%), so read it only as up or down.
 # MAGIC **Alert simulation** (end of the results): who the retention team would have called and how many days before the request,
@@ -911,7 +914,8 @@ else:
 
 # =============================================================================
 #  4. RESULTS
-#    sets    : baseline (return flow + dues), reference (REFERENCE_BLOCKS: the previous version), current (CURRENT_BLOCKS)
+#    sets    : first model (v4: return flow + dues), reference (REFERENCE_BLOCKS: the previous version), current (CURRENT_BLOCKS)
+#    no model: random scores, and a simple rule (deepest return step reached, then most recent), measured on the same folds
 #    models  : logistic regression and gradient boosting
 #    scores  : 4-fold (customers split by user_id % 4, each fold held out once) and held-out = fold 0; per-day table from
 #              out-of-fold scores (every customer scored by a model that never saw them)
@@ -923,12 +927,19 @@ else:
 data = FEATURE_TABLE[FEATURE_TABLE["label_final"]].reset_index(drop=True)
 y, sday, fold = data["churn_next15"].to_numpy(), data["scoring_day"].to_numpy(), (data["user_id"] % 4).to_numpy()
 block_cols = lambda blocks: [c_ for b in blocks if b in OPTIONAL_FEATURES for c_ in OPTIONAL_FEATURES[b]]
-SETS = {"baseline": FEATURES,
+SETS = {"first model": FEATURES,
         "reference": FEATURES + DEPTH_FEATURES + block_cols(REFERENCE_BLOCKS),
         "current": FEATURES + DEPTH_FEATURES + block_cols(CURRENT_BLOCKS)}
-LABEL = {"baseline": "baseline", "reference": f"reference ({REFERENCE_NAME})", "current": f"current ({VERSION})"}
+LABEL = {"random": "random (no model)", "simple rule": "simple rule (no model)", "first model": "first model (v4)", "reference": f"reference ({REFERENCE_NAME})", "current": f"current ({VERSION})"}
 
 rows, OOF = [], {}
+# no-model benchmarks: nothing is trained; the score is fixed, then measured on the same 4 folds as the models
+NO_MODEL = {"random": np.random.default_rng(SEED).random(len(y)),
+            "simple rule": (data["return_deepest_step"] * 1000 - data["return_days_since_deepest"].clip(upper=999)).to_numpy(float)}
+for role, p_ in NO_MODEL.items():
+    for f_ in range(4):
+        te = fold == f_
+        rows.append({"role": role, "model": "no model", "fold": f_, **scores(p_[te], y[te], sday[te])})
 for role, cols in SETS.items():
     X = prep(data, cols)
     for m_name, make in MODELS.items():
@@ -948,6 +959,10 @@ print(f"final rows {len(data):,} ({int(y.sum()):,} churners, {100 * y.mean():.2f
       f"accuracy of always saying 'no churn' {100 * (1 - y.mean()):.2f}%\n")
 show = FOURFOLD.rename(index=LABEL, level="role").round(3)
 print("4-fold means (every metric):"); print(show.to_string())
+rule_, cur_ = FOURFOLD.loc[("simple rule", "no model")], FOURFOLD.loc[("current", BEST)]
+print(f"\nWHAT THE MODEL ADDS over a simple rule (no model), {BEST}: PR-AUC {rule_['PR-AUC']:.3f} -> {cur_['PR-AUC']:.3f}, "
+      f"ROC-AUC {rule_['ROC-AUC']:.3f} -> {cur_['ROC-AUC']:.3f}, top 10% precision {rule_['top 10% precision %']:.1f}% -> "
+      f"{cur_['top 10% precision %']:.1f}%, top 10% recall {rule_['top 10% recall %']:.1f}% -> {cur_['top 10% recall %']:.1f}%")
 nh = (FOURFOLD.loc["current"] - FOURFOLD.loc["reference"])
 wins = {m_name: int((CV[(CV.role == "current") & (CV.model == m_name)].set_index("fold")["PR-AUC"]
                      > CV[(CV.role == "reference") & (CV.model == m_name)].set_index("fold")["PR-AUC"]).sum()) for m_name in MODELS}
@@ -1037,22 +1052,31 @@ else:
 # COMMAND ----------
 
 # =============================================================================
-#  SUMMARY CHART: current vs reference vs baseline (best model type), 4-fold
+#  SUMMARY CHART: is the model worth it? current model vs previous version vs a simple rule vs random (4-fold)
+#    random      = no information (picking customers blindly); its precision = the churn rate
+#    simple rule = no model: customers sorted by the deepest return step they reached, then by how recently
+#    previous / current = the trained model (best model type) with REFERENCE_BLOCKS / CURRENT_BLOCKS
 # =============================================================================
 import matplotlib.pyplot as plt
 INK, MUTED, SURFACE = "#0b0b0b", "#52514e", "#fcfcfb"
-COL = {"baseline": "#c9c8c2", "reference": "#86b6ef", "current": "#eb6834"}
+BARS = [("random", "no model", "random\n(no model)", "#e4e3de"),
+        ("simple rule", "no model", "simple rule\n(no model)", "#b9b8b2"),
+        ("reference", BEST, f"previous\n({REFERENCE_NAME})", "#86b6ef"),
+        ("current", BEST, f"current\n({VERSION})", "#eb6834")]
 panels = [("PR-AUC", 1), ("ROC-AUC", 1), ("top 10% precision %", 0.01), ("top 10% recall %", 0.01), ("top 10% accuracy %", 0.01)]
-fig, axes = plt.subplots(1, len(panels), figsize=(17, 3.6), facecolor=SURFACE)
+fig, axes = plt.subplots(1, len(panels), figsize=(18, 4.2), facecolor=SURFACE)
 for ax, (m_, scale) in zip(axes, panels):
-    vals = [FOURFOLD.loc[(role, BEST), m_] for role in SETS]
-    bars = ax.bar([LABEL[r_] for r_ in SETS], vals, color=[COL[r_] for r_ in SETS])
+    vals = [FOURFOLD.loc[(role_, model_), m_] for role_, model_, _, _ in BARS]
+    bars = ax.bar([name_ for _, _, name_, _ in BARS], vals, color=[col_ for _, _, _, col_ in BARS])
     for b_, v in zip(bars, vals):
         ax.text(b_.get_x() + b_.get_width() / 2, v, f"{v:.3f}" if scale == 1 else f"{v:.1f}%", ha="center", va="bottom", fontsize=8.5)
     lo = min(vals) * (0.98 if "accuracy" in m_ else 0)
     ax.set_ylim(lo, max(vals) * 1.15 if "accuracy" not in m_ else 100)
-    ax.set_title(m_, fontsize=10, color=INK, loc="left"); ax.tick_params(axis="x", labelsize=7.5, rotation=15)
+    ax.set_title(m_, fontsize=10, color=INK, loc="left"); ax.tick_params(axis="x", labelsize=7.5)
     ax.set_facecolor(SURFACE); [ax.spines[s_].set_visible(False) for s_ in ["top", "right"]]
-fig.suptitle(f"{VERSION} vs {REFERENCE_NAME} vs baseline, {BEST}, 4-fold (always 'no churn' accuracy {100 * (1 - y.mean()):.1f}%)",
+fig.suptitle(f"Is the model worth it? {VERSION} ({BEST}) vs the previous version, a simple rule and random, 4-fold",
              x=0.01, ha="left", color=INK)
+fig.text(0.01, -0.02, "Simple rule (no model): sort customers by the deepest return step they reached, then by how recently. "
+         f"Random: picking blindly (precision = churn rate {100 * y.mean():.2f}%). Accuracy: always saying 'no churn' gives "
+         f"{100 * (1 - y.mean()):.1f}%, so read it only as up or down.", fontsize=8, color=MUTED, ha="left")
 fig.tight_layout(); plt.show()
