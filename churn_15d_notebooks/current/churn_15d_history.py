@@ -71,6 +71,7 @@ fig.tight_layout(); plt.show()
 # MAGIC | v10 | 24-Nov | **Second review fixes**: (1) a submission hides a day's return steps only once it was exported before S; (2) eligibility now drops items that left the customer (picked up, swapped, bought, relocated, cancelled) and counts a return request only from its first PENDING state (51 return items were never placed); (3) event screen uses the first day an event was both done and exported, the selection check re-screens ALL events inside each fold, the out-of-time check is frozen (dated snapshot + spec) and cut-off aware (training labels as known at the cut-off, test rows scored after it); (4) label flips measured and still-pending full returns kept out of final labels; (5) abandoned drafts and deletions applied as of each scoring day; (6) scorecard, per-day table and lift chart use out-of-fold scores of all customers, the run-log guard is set at the very end of the model cell, odds explained per SD of the log-scaled input | logistic regression | 4-fold 0.102 (GB 0.100) | 0.717 | 4-fold 11.1% | 4-fold 6.9% (recall 40.6%) | **Same data, v9 vs v10** (local, data to 23-Nov): LR identical (0.102 / within-day 0.114 / ROC 0.717), GB 0.097 → 0.100: no real change, the fixes are correctness only. Measured: labels already final 14 days ago that changed since: 1 of 37,322 (0.003%); unresolved full returns: 1 row; submissions exported after S: 3 cases; eligible rows 77,582 → 77,554; deleted concerns: 0. Honest selection check: blocks chosen on training customers only score 0.089 vs 0.100 for the full model (the training-only choice drops days since joining in 3 of 4 folds while days 60-75 are not final), so 0.100 is an upper estimate until the out-of-time test; autopay events do not pass the in-fold screen on today's early-day rows |
 # MAGIC | v10 split | 24-Nov | **Notebook split** into churn_15d_config / _features / _model / _validation / _history / _analysis (folder churn_15d); no model change. From here every run of churn_15d_model logs all metrics (4-fold and held-out) for baseline, reference and current to churn_15d_run_log.csv; the code cell above shows them | – | – | – | – | – | no change: same code, reorganised |
 # MAGIC | v10.1 | 25-Nov | **Three notebooks instead of six, MLflow only.** `churn_15d_model` (settings, data and features, sanity checks, results; logs 11 numbers per run to MLflow), `churn_15d_checks` (optional deep checks and one-off analysis; runs the model notebook without logging) and `churn_15d_history` (this one). Removed: the config, features, validation and analysis notebooks (merged into these), the CSV run log and the per-run feature-table file (MLflow keeps every run; the v10 run holds the old CSV log as a file), and the `USE_*` switches (one switch now: `CURRENT_BLOCKS` in Settings). New: a sanity-check cell (13 PASS / WARN / FAIL checks); a run with a FAIL is not logged | – | – | – | – | – | no model change: same features, models and scores |
+# MAGIC | v11 | 26-Nov | **Weekly scoring: days 14, 21, ... 84** (was 15, 30, 45, 60, 75), same 15-day horizon, after an external review (signals between checkpoints were missed; last-minute catches counted like early ones; day-90 requests fell outside every window). New **alert simulation** in the results: riskiest 10% per 15 days (4.7% per week), then churners reached and days of notice. Day 7 tested and left out (2% of its calls reach a churner). A separate 90-day model tested on July joiners and not added (ROC 0.61 vs 0.60) | logistic regression | 0.112 (rows not comparable with v10: other scoring days) | 0.731 | 12.0% | 7.4% | Local test, same calls (Jul+Aug, 2,974 churners): **churners warned >= 7 days ahead 18.9% -> 24.3%**, median notice 6 -> 8 days, churners reached 41.7% -> 41.0% (same). Day-90 requests now counted (day-84 window). Precision / recall per scoring day unchanged within 1-2 points |
 # MAGIC
 # MAGIC ### Metric tracker: every version, same data and same code (4-fold mean, gradient boosting)
 # MAGIC Recomputed 20-Nov on one dataset (data to 18-Nov) so the versions compare like for like. Precision / recall / accuracy are at
@@ -105,7 +106,8 @@ fig.tight_layout(); plt.show()
 # MAGIC
 # MAGIC ### Rows, label and features
 # MAGIC * **Customers:** first rental item delivered or activated in August 2026, with a MoEngage id.
-# MAGIC * **Scoring days:** every customer is checked on day **15, 30, 45, 60 and 75** after joining, giving one row per check, as
+# MAGIC * **Scoring days:** every customer is checked **every week, on days 14, 21, ... 84** after joining (v11; up to v10.1 days 15, 30,
+# MAGIC   45, 60, 75), giving one row per check, as
 # MAGIC   long as on that day they still hold an item not covered by an open return request (known on the day; v9).
 # MAGIC * **Label `churn_next15`:** 1 if the churning request (the one behind the first FULL pickup) falls on days S to S+14:
 # MAGIC   15 days on every scoring day. Windows don't overlap, so every churner is counted at most once.
@@ -161,7 +163,7 @@ fig.tight_layout(); plt.show()
 
 # MAGIC %md
 # MAGIC ## Feature dictionary: every column the model uses (29 features, v8)
-# MAGIC One row per customer per **scoring day S** (15, 30, 45, 60, 75 days after joining). Every feature is measured **as of S**:
+# MAGIC One row per customer per **scoring day S** (every week: 14, 21, ... 84 days after joining). Every feature is measured **as of S**:
 # MAGIC only what happened **before day S** counts, so the model never sees the future.
 # MAGIC
 # MAGIC **Rules that apply to every feature**
@@ -205,7 +207,7 @@ fig.tight_layout(); plt.show()
 # MAGIC ### 4. Days since joining
 # MAGIC | Feature | What it means | How it is calculated | Example |
 # MAGIC |---|---|---|---|
-# MAGIC | `days_since_joining` | How far into their rental the customer is | The scoring day S itself. Lock-ins end about day 91 for 99.6% of joiners, so risk peaks near day 75-90 | 75 |
+# MAGIC | `days_since_joining` | How far into their rental the customer is | The scoring day S itself. Lock-ins end about day 91 for 99.6% of joiners, so risk peaks near day 75-90 | 77 |
 # MAGIC
 # MAGIC ### 5. Checkout facts (what the customer bought when joining)
 # MAGIC Source: SMS `orders` (rental) and their items. **Joining orders** = orders placed on or before the joining day and not

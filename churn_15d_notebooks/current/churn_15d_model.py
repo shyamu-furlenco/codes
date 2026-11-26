@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # churn_15d_model: the 15-day churn model (run this notebook)
 # MAGIC **Question:** from what a customer has done so far (app use, service requests, orders), will they place the request to
-# MAGIC leave in the **next 15 days**? Every customer is scored on days 15, 30, 45, 60 and 75 after joining.
+# MAGIC leave in the **next 15 days**? Every customer is scored every week, on days 14, 21, ... 84 after joining (`SCORING_DAYS`).
 # MAGIC
 # MAGIC **How to use:** edit only the **Settings** cell (version, one-line change, cohort, blocks), then **Run all**.
 # MAGIC
@@ -22,8 +22,8 @@
 # =============================================================================
 #  1. SETTINGS: the only cell you normally edit
 # =============================================================================
-VERSION = "v10.1"
-CHANGE = "Consolidated into 3 notebooks: model / checks / history (no model change)"
+VERSION = "v11"
+CHANGE = "Weekly scoring days 14-84 (was 15/30/45/60/75), same 15-day horizon; alert simulation added"
 
 # cohort: customers whose first rental item was delivered or activated in these dates
 ACQ_FROM, ACQ_TO = "2026-08-01", "2026-08-31"
@@ -38,6 +38,7 @@ REFERENCE_BLOCKS = ["service requests", "days since joining", "checkout facts", 
 # label rules
 WINDOW = 15                     # churn request on days S .. S+14 after the scoring day S
 LABEL_BUFFER_DAYS = 30          # a label counts only 30 days after its window (pickups show up late)
+SCORING_DAYS = list(range(14, 85, 7))  # days after joining on which every customer is scored: 14, 21, ... 84 (up to v10.1: 15, 30, 45, 60, 75)
 
 # where each run is logged
 MLFLOW_EXPERIMENT = "/Users/shyamu.yadav@furlenco.com/churn modeling/churn_15d/churn_15d_experiment"
@@ -45,7 +46,7 @@ LOG_RUN = globals().get("LOG_RUN", True)      # churn_15d_checks sets this to Fa
 
 assert set(CURRENT_BLOCKS) <= set(ALL_BLOCK_NAMES) and set(REFERENCE_BLOCKS) <= set(ALL_BLOCK_NAMES), "unknown block name"
 print(f"settings: {VERSION} | cohort {ACQ_FROM}..{ACQ_TO} | current blocks: {', '.join(CURRENT_BLOCKS) or 'none'} | "
-      f"compared with {REFERENCE_NAME} | window {WINDOW} days | label wait {LABEL_BUFFER_DAYS} days | log to MLflow: {LOG_RUN}")
+      f"compared with {REFERENCE_NAME} | scoring days {SCORING_DAYS} | window {WINDOW} days | label wait {LABEL_BUFFER_DAYS} days | log to MLflow: {LOG_RUN}")
 
 # COMMAND ----------
 
@@ -333,7 +334,7 @@ print(f"block '{SR_BLOCK}' registered: {len(SR_FEATURES)} features -> {SR_FEATUR
 #  OPTIONAL BLOCK: DAYS SINCE JOINING   added 19-Nov-2026, version v7
 #  TO DROP IT FROM THE MODEL: remove "days since joining" from CURRENT_BLOCKS in the Settings cell.
 #
-#    feature : days_since_joining = the scoring day S (15, 30, 45, 60 or 75)
+#    feature : days_since_joining = the scoring day S (SCORING_DAYS in Settings)
 #    why     : every August joiner's lock-in ends about 91 days after joining (items.min_tenure_end_date; 99.6% between
 #              day 80 and day 95), and customers ask to leave just before it ends. Churn in the next 15 days is 1.3% on
 #              day 15 and 7.8% on day 75. The day is known when the model scores, so this is not future data
@@ -602,7 +603,7 @@ print(f"eligibility data: {HELD['item_id'].nunique():,} items of {HELD['user_id'
 # COMMAND ----------
 
 # =============================================================================
-#  FEATURE TABLE: one row per customer per scoring day S = 15, 30, 45, 60, 75 (run the two cells above first)
+#  FEATURE TABLE: one row per customer per scoring day S in SCORING_DAYS (Settings; run the two cells above first)
 #    eligible : MoEngage id, and on day S still holds an item not covered by an open return request (eligibility cell, v9)
 #    label    : churn_next15 = the churning request (behind the first FULL pickup) falls on days S..S+14: 15 days on every
 #               scoring day (v9; before, the S=75 window ran to day 90 = 16 days)
@@ -612,7 +613,7 @@ print(f"eligibility data: {HELD['item_id'].nunique():,} items of {HELD['user_id'
 #    availability: app events count only if exported before S (avail_n < S)
 #  Cost: events x 5 scoring days, about 2-3M rows in pandas.
 # =============================================================================
-S_DAYS = [15, 30, 45, 60, 75]
+S_DAYS = list(SCORING_DAYS)
 NEVER = 999                                   # days_since_* when the family was never used before S
 # WINDOW (15 days) and LABEL_BUFFER_DAYS (30 days) come from the Settings cell
 REC_BINS, REC_LABELS = [0, 7, 14, 30, NEVER - 1, np.inf], ["1-7", "8-14", "15-30", "31+", "never"]
@@ -900,7 +901,11 @@ else:
 # MAGIC ## 4. Results
 # MAGIC The current model (`CURRENT_BLOCKS`) against the previous version (`REFERENCE_BLOCKS`) and the baseline, on the same rows:
 # MAGIC 4-fold (each customer group held out once), all 9 metrics, the no-harm check, and the current model by scoring day.
-# MAGIC Accuracy is shown next to "always say no churn" (about 98%), so read it only as up or down. The next cell logs the run.
+# MAGIC Accuracy is shown next to "always say no churn" (about 98%), so read it only as up or down.
+# MAGIC **Alert simulation** (end of the results): who the retention team would have called and how many days before the request,
+# MAGIC flagging the riskiest 10% per 15 days (4.7% per week). Unlike precision / recall it can compare different scoring days, so use it
+# MAGIC to judge timing: "alerted with >= 7 days notice" is the share of churners the team could still reach a week ahead.
+# MAGIC Row metrics (PR-AUC, precision, recall) are only comparable between runs with the same `SCORING_DAYS`. The next cell logs the run.
 
 # COMMAND ----------
 
@@ -959,6 +964,35 @@ print(f"\nCurrent model ({BEST}) by scoring day, out-of-fold:")
 print(per_day.drop(columns="within-day PR-AUC").round(3).to_string())
 
 
+# ---- alert simulation: who would the team have called, and how many days before the request? ----
+#    every scoring day the riskiest ALERT_SHARE of that day's rows are flagged (= calls). The share is scaled by the gap between
+#    scoring days (10% per 15 days, 4.7% per 7 days), so different scoring grids make about the same number of calls.
+#    churners counted: request on days 15-90 whose 15-day window is final; alerted = flagged on a scoring day S with
+#    S <= request day <= S + 14; notice = request day minus the FIRST such flag
+gap_ = float(np.median(np.diff(sorted(set(sday))))) if len(set(sday)) > 1 else 15.0
+ALERT_SHARE = 0.10 * gap_ / 15
+p_cur = pd.Series(OOF[("current", BEST)])
+flag_ = (p_cur.groupby(sday).rank(ascending=False, method="first")
+         <= ALERT_SHARE * pd.Series(sday).map(pd.Series(sday).value_counts())).to_numpy()
+calls = data.loc[flag_, ["user_id", "scoring_day", "churn_next15"]]
+ch_ = seen.loc[seen["outcome"] == OUTCOMES[0], ["user_id", "acquired", "decision_day_n"]]
+ch_ = ch_[ch_["decision_day_n"].between(15, CHURN_DAYS)
+          & (ch_["acquired"] + pd.to_timedelta(ch_["decision_day_n"] + WINDOW - 1 + LABEL_BUFFER_DAYS, unit="D") <= DATA_END)]
+hit_ = calls.merge(ch_, on="user_id")
+hit_ = hit_[(hit_["scoring_day"] <= hit_["decision_day_n"]) & (hit_["decision_day_n"] <= hit_["scoring_day"] + WINDOW - 1)]
+notice = (hit_["decision_day_n"] - hit_["scoring_day"]).groupby(hit_["user_id"]).max()
+n_ch = max(len(ch_), 1)
+ALERTS = pd.DataFrame([{
+    "scoring days": ", ".join(str(int(s_)) for s_ in sorted(set(sday))), "share flagged per scoring day %": round(100 * ALERT_SHARE, 2),
+    "calls": int(flag_.sum()), "calls per customer": round(flag_.sum() / data["user_id"].nunique(), 3),
+    "calls reaching a churner %": round(100 * calls["churn_next15"].mean(), 1), "churners": len(ch_),
+    "churners alerted %": round(100 * len(notice) / n_ch, 1), "alerted with >= 3 days notice %": round(100 * (notice >= 3).sum() / n_ch, 1),
+    "alerted with >= 7 days notice %": round(100 * (notice >= 7).sum() / n_ch, 1),
+    "median notice (days)": float(notice.median()) if len(notice) else float("nan")}])
+print("\nALERT SIMULATION (current model, out-of-fold): who the team would have called, and how early")
+print(ALERTS.T.to_string(header=False))
+
+
 # COMMAND ----------
 
 # =============================================================================
@@ -994,6 +1028,7 @@ else:
             mlflow.log_text(detail.round(5).to_csv(index=False), "all_scores.csv")
             mlflow.log_text(per_day.round(5).to_csv(), "per_scoring_day.csv")
             mlflow.log_text(SANITY.to_csv(index=False), "sanity_checks.csv")
+            mlflow.log_text(ALERTS.to_csv(index=False), "alert_simulation.csv")
         print(f"MLflow: '{VERSION} | data to {DATA_END:%d-%b-%Y}' logged to {MLFLOW_EXPERIMENT} with 11 metrics "
               f"(details in all_scores.csv)")
     except Exception as err:
