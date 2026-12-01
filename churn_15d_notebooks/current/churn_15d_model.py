@@ -1011,6 +1011,22 @@ print(ALERTS.T.to_string(header=False))
 # COMMAND ----------
 
 # =============================================================================
+#  MODEL INPUT TABLE: the exact rows and columns the current model is trained and tested on
+#    rows    = FEATURE_TABLE rows with a final label (one row per customer per scoring day)
+#    columns = SETS["current"]: the features of CURRENT_BLOCKS, shown as readable values (counts, days)
+#    churn_next15 = the answer the model learns (1 = churning request in the next 15 days)
+#    the model sees these values after prep(): "days since" capped at 120, then log-scaled
+#    (to see that version: display(prep(data, SETS["current"])))
+# =============================================================================
+MODEL_INPUT = data[["user_id", "acquired", "scoring_day", "churn_next15"] + SETS["current"]]
+print(f"model input: {len(MODEL_INPUT):,} rows (customer x scoring day) | {MODEL_INPUT['user_id'].nunique():,} customers | "
+      f"{len(SETS['current'])} features | churn {100 * MODEL_INPUT['churn_next15'].mean():.2f}%")
+display(MODEL_INPUT)
+
+
+# COMMAND ----------
+
+# =============================================================================
 #  MLFLOW: log this run (readable in Databricks: open churn_15d_experiment in this folder)
 #    one run per run of this notebook, named "<VERSION> | data to <date>"; tags: version, change, cohort
 #    11 metrics only, numbered so they show in this order (current model, best model type, 4-fold):
