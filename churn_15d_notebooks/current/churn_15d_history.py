@@ -75,6 +75,7 @@ fig.tight_layout(); plt.show()
 # MAGIC | v11.1 | 27-Nov | **No-model benchmarks in the results and chart**: random (no information) and a simple rule (customers sorted by the deepest return step reached, then by how recently: what the team could do without a model). The old "baseline" set (return-page + dues counts, the v4 model) is renamed **first model (v4)**: it scores about the same as the simple rule. The chart now shows random / simple rule / previous version / current | – | – | – | – | – | no model change: the gap between the simple rule and the current model is what the model adds |
 # MAGIC | v11.1 | 27-Nov | `churn_15d_checks` tidied: the one-off findings (churners and return events before the request, return-flow funnel) removed; they never fed the model. Code kept in git (churn_15d_notebooks/retired_2026-11-25/churn_15d_analysis.py) | – | – | – | – | – | no model change |
 # MAGIC | v12 | 01-Dec | **+ payment health** (autopay mandate active / switched off, failed and expired rent payments, days since the last rent payment; gringotts payments service, all as of the scoring day). The previous version in the results and chart is now **v11.1**. Three blocks were tested against v11.1 (pass rule set before testing: within-day PR-AUC better on >= 3 of 4 folds and no metric worse for the best model): **payment health** gradient boosting better on 4/4 folds on August and on July + August, PR-AUC +0.003 to +0.004, ROC +0.005 to +0.010, top 10% recall +0.3 to +0.6 points; logistic regression neutral to mixed (August within-day -0.001). **Return attempts** (cancelled return requests, accepted retention offers) and **chatbot** (leave / problem / billing menu clicks, handovers) did not pass: too rare (0.2-0.4% of rows) and mixed, chatbot data only from 19-Aug. Their code is in git: churn_15d_notebooks/tested_not_added/ | gradient boosting (live run) | – | – | – | – | small gain; **exit test**: if your run's no-harm line shows WORSE for the best model, remove "payment health" from CURRENT_BLOCKS |
+# MAGIC | v12.1 | 01-Dec | **Payment health removed.** Your run (data to 30-Nov, 119,197 rows, same data as v11.1): gradient boosting (best model) PR-AUC 0.144 -> 0.141, within-day 0.172 -> 0.169, top 5% precision 14.8% -> 14.2%, top 10% precision 9.4% -> 9.3%; better on only 1 of 4 folds (logistic regression slightly better, but not the best model). The small gain in the local test (data to 23-24 Nov) was noise. Model back to v11.1; code in git churn_15d_notebooks/tested_not_added | gradient boosting | 0.144 (v11.1) | 0.758 | 14.8% | 9.4% | back to v11.1 |
 # MAGIC
 # MAGIC ### Metric tracker: every version, same data and same code (4-fold mean, gradient boosting)
 # MAGIC Recomputed 20-Nov on one dataset (data to 18-Nov) so the versions compare like for like. Precision / recall / accuracy are at
@@ -165,7 +166,7 @@ fig.tight_layout(); plt.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Feature dictionary: every column the model uses (34 features, v12)
+# MAGIC ## Feature dictionary: every column the model uses (29 features, v12.1)
 # MAGIC One row per customer per **scoring day S** (every week: 14, 21, ... 84 days after joining). Every feature is measured **as of S**:
 # MAGIC only what happened **before day S** counts, so the model never sees the future.
 # MAGIC
@@ -239,18 +240,6 @@ fig.tight_layout(); plt.show()
 # MAGIC | `autopay_renewal_events`, `autopay_renewal_days_since_last` | Customer is on the monthly renewal / autopay pages: renewing month by month, often turning autopay down (more churn) | Autopay Pitch Denied, Autopay Pitch Opened, Renewal Summary autopay toggle, Renewal Success Page Opened, Renewal Payment Initiated | 3 events, last 5 days before S |
 # MAGIC | `tenure_extension_events`, `tenure_extension_days_since_last` | Customer checks or changes their minimum tenure: committing for longer (less churn) | Min Tenure Check Opened, Min Tenure Check Dismissed, Min Tenure Check Proceeded, Tenure changed on bulk tenure | 1 event, 20 days before S |
 # MAGIC | `shopping_events`, `shopping_days_since_last` | Customer is still shopping: browsing variants, adding to cart, ordering (less churn) | Product Added to Cart, Variant tapped, Order Summary Loaded, Offers and Discounts Applied, Order Placed, SFD Selection Success Screen Loaded | 0 events, 999 = never |
-# MAGIC
-# MAGIC ### 8. Payment health (payments service, added in v12)
-# MAGIC Source: gringotts `autopay_mandates` and `payments` (monthly rental only). Today's status is never used alone: a status
-# MAGIC counts only if it was reached before S.
-# MAGIC
-# MAGIC | Feature | What it means | How it is calculated | Example |
-# MAGIC |---|---|---|---|
-# MAGIC | `autopay_active_at_S` | Autopay was switched on for the rent on day S | 1 if a rental autopay mandate was created before S and was active on S (activated before S, or cancelled / paused only on or after S); never-activated ones are ignored | 1 |
-# MAGIC | `autopay_turned_off` | The customer switched autopay off (or it stopped after repeated charge failures) | Mandates deactivated before S by the customer or by the charge-failure limit (replaced by a newer mandate does not count) | 1 = switched off once |
-# MAGIC | `rent_payment_failed` | Rent payments that failed | Monthly-rent payments whose status became FAILED before S | 2 |
-# MAGIC | `rent_payment_expired` | Rent payment links left unpaid until they expired | Monthly-rent payments whose status became EXPIRED before S | 1 |
-# MAGIC | `rent_paid_days_since` | How long since they last paid rent | S minus the day of the last COMPLETED monthly-rent payment (999 = none) | 12 |
 # MAGIC
 # MAGIC ### Label and key columns (not model inputs)
 # MAGIC | Column | Meaning |
