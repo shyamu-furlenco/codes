@@ -92,6 +92,7 @@ fig.tight_layout(); plt.show()
 # MAGIC | v6 (+ service requests) | 12 | 0.113 | 0.108 | 0.693 | 16.2% / 29.2% / 93.85% | 11.6% / 41.8% / 89.55% |
 # MAGIC | v7.1 (+ join days, checkout facts, upsells) | 23 | 0.187 | 0.137 | 0.781 | 20.1% / 36.4% / 94.24% | 13.4% / 48.3% / 89.91% |
 # MAGIC | **v8 (+ app behaviour)** | **29** | **0.201** | **0.151** | **0.791** | **21.0% / 38.0% / 94.33%** | **13.8% / 49.8% / 89.98%** |
+# MAGIC | test | 03-Dec | **Kapture support tickets (groot.kapture_tickets), not added.** Matched to customers by phone / email inside Databricks (all 34,263 Jul+Aug joiners matched uniquely; 33,939 tickets; 38% of customers have one). Features before the scoring day: count, days since last, return / service / delivery / billing / escalation tickets. Strict test (12 folds, both models, train-July / test-August): both models better on 9/12 folds, every metric slightly up, out-of-time +0.002, but within-day gain +0.0009, below the bar (0.0010 = 2x noise): about +0.1 point of PR-AUC. Tickets do not reach the silent churners (22.8% of silent churners vs 24.6% of silent stayers have one). Return-intent tickets: 9.8% churn vs 2.6%, but 1.1% of rows | – | – | – | – | – | no change (closest near-miss so far) |
 # MAGIC
 # MAGIC Every step raised every metric except one: v5's top-10% numbers dipped slightly (precision 11.32% → 11.29%, within noise), because return depth helps the top 5% only.
 # MAGIC
