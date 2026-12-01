@@ -1,0 +1,40 @@
+  stage 1 gradient boosting    current (lr .05, 15 leaves, msl 50, l2 1, 300 it) PR-AUC 0.2150 within 0.1695 (8s)
+  stage 1 gradient boosting    31 leaves                                     PR-AUC 0.2089 within 0.1655 (20s)
+  stage 1 gradient boosting    msl 200                                       PR-AUC 0.2173 within 0.1696 (28s)
+  stage 1 gradient boosting    31 leaves, msl 200                            PR-AUC 0.2095 within 0.1625 (40s)
+  stage 1 gradient boosting    lr .1                                         PR-AUC 0.2032 within 0.1580 (47s)
+  stage 1 gradient boosting    lr .03, 1000 it                               PR-AUC 0.2081 within 0.1647 (76s)
+  stage 1 gradient boosting    63 leaves, msl 200                            PR-AUC 0.1980 within 0.1542 (97s)
+  stage 1 gradient boosting    msl 100, l2 5                                 PR-AUC 0.2140 within 0.1679 (106s)
+  stage 1 logistic regression  current (C 10)                                PR-AUC 0.2019 within 0.1706 (108s)
+  stage 1 logistic regression  C 1                                           PR-AUC 0.2019 within 0.1706 (109s)
+  stage 1 logistic regression  C 0.1                                         PR-AUC 0.2019 within 0.1707 (111s)
+
+STAGE 1 (July joiners only, 4-fold):
+              model                                           setting  PR-AUC  within-day PR-AUC  ROC-AUC  top 5% precision %  top 10% precision %
+  gradient boosting current (lr .05, 15 leaves, msl 50, l2 1, 300 it)  0.2150             0.1695   0.8053             23.1234              15.6434
+  gradient boosting                                         31 leaves  0.2089             0.1655   0.8012             22.6272              15.2465
+  gradient boosting                                           msl 200  0.2173             0.1696   0.8037             23.2934              15.4875
+  gradient boosting                                31 leaves, msl 200  0.2095             0.1625   0.7983             22.6415              15.2190
+  gradient boosting                                             lr .1  0.2032             0.1580   0.7992             22.4375              15.2898
+  gradient boosting                                   lr .03, 1000 it  0.2081             0.1647   0.8003             22.8225              15.4074
+  gradient boosting                                63 leaves, msl 200  0.1980             0.1542   0.7897             21.6713              14.7963
+  gradient boosting                                     msl 100, l2 5  0.2140             0.1679   0.8051             23.1256              15.6269
+logistic regression                                    current (C 10)  0.2019             0.1706   0.7974             22.6036              15.0496
+logistic regression                                               C 1  0.2019             0.1706   0.7974             22.5927              15.0496
+logistic regression                                             C 0.1  0.2019             0.1707   0.7974             22.5822              15.0496
+selected: {'gradient boosting': 'msl 200', 'logistic regression': 'current (C 10)'}
+
+STAGE 2 gradient boosting: 'msl 200' vs 'current (lr .05, 15 leaves, msl 50, l2 1, 300 it)' on August test customers (8 folds)
+                     current  selected    gain
+PR-AUC                0.1530    0.1523 -0.0007
+within-day PR-AUC     0.1811    0.1802 -0.0009
+ROC-AUC               0.7689    0.7690  0.0001
+top 5% precision %   14.9680   15.0018  0.0338
+top 5% recall %      35.8368   35.9137  0.0769
+top 10% precision %   9.6186    9.6775  0.0589
+top 10% recall %     46.0361   46.3198  0.2837
+folds better: PR-AUC 3/8, within-day 3/8 | out-of-time (train July, test August) within-day gain -0.0030 (PR-AUC 0.1502 -> 0.1483) | worse: ['PR-AUC', 'within-day PR-AUC']
+FAIL (163s)
+
+logistic regression: the current setting is already the best in stage 1 -> nothing to confirm
