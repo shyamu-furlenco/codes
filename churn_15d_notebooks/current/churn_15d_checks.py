@@ -603,7 +603,7 @@ if len(low):
     ax.text(0, -0.09, f"Not drawn (PR-AUC drop under {MIN_DROP}): " + ", ".join(low), transform=ax.transAxes,
             fontsize=7.5, color=MUTED, va="top", wrap=True)
 
-fig.suptitle(f"August-2026 joiners, scored on days {', '.join(map(str, S_DAYS))}: churn request in the next 15 days",
+fig.suptitle(f"Joiners {ACQ_FROM} .. {ACQ_TO}, scored on days {', '.join(map(str, S_DAYS))}: churn request in the next 15 days",
              x=0.01, ha="left", fontsize=12, color=INK)
 fig.tight_layout()
 plt.show()

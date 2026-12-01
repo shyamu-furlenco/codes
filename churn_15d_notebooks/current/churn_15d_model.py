@@ -22,11 +22,11 @@
 # =============================================================================
 #  1. SETTINGS: the only cell you normally edit
 # =============================================================================
-VERSION = "v12.1"
-CHANGE = "Payment health removed (your 1-Dec run: worse for gradient boosting); model back to v11.1"
+VERSION = "v13"
+CHANGE = "Trained on July + August 2026 joiners (was August only); same features and scoring days"
 
 # cohort: customers whose first rental item was delivered or activated in these dates
-ACQ_FROM, ACQ_TO = "2026-08-01", "2026-08-31"
+ACQ_FROM, ACQ_TO = "2026-07-01", "2026-08-31"          # July + August joiners since v13 (MoEngage data from 27-Jun-2026)
 
 # feature blocks the CURRENT model uses. Every block is always built; leave one out here to drop it from the model
 ALL_BLOCK_NAMES = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour"]
@@ -70,8 +70,8 @@ print(f"settings: {VERSION} | cohort {ACQ_FROM}..{ACQ_TO} | current blocks: {', 
 # COMMAND ----------
 
 # =============================================================================
-#  SETUP: August-2026 joiners, their outcome within 90 days, and who is measured in each month
-#    acquired   = first rental item (not cancelled) delivered or activated in Aug-2026
+#  SETUP: joiners between ACQ_FROM and ACQ_TO (Settings), their outcome within 90 days, and who is measured in each month
+#    acquired   = first rental item (not cancelled) delivered or activated between ACQ_FROM and ACQ_TO
 #    churned    = placed the return request behind their first FULL pickup within 90 days of joining
 #    decision day = the day of that request (the pickup may come later, a median 4 days after)
 #    measured   = customers with a MoEngage id who are still undecided when the month starts
@@ -83,7 +83,7 @@ from pyspark.sql import functions as F
 spark.conf.set("spark.sql.session.timeZone", "UTC")   # toPandas() returns UTC timestamps
 pd.set_option("display.width", 220)
 
-COHORT_TAG = ACQ_FROM[:7]                     # cohort name, e.g. 2026-08 (ACQ_FROM / ACQ_TO: Settings cell)
+COHORT_TAG = ACQ_FROM[:7] if ACQ_FROM[:7] == ACQ_TO[:7] else f"{ACQ_FROM[:7]}..{ACQ_TO[:7]}"   # cohort name, e.g. 2026-07..2026-08
 CHURN_DAYS = 90
 BUCKETS = {"M1": (0, 30), "M2": (31, 60), "M3": (61, 90)}       # days after joining, both ends included
 MONTHS = list(BUCKETS)
@@ -155,7 +155,7 @@ def measured(b, o):
 
 
 n_ch = int(churner.sum())
-print(f"data to {DATA_END:%d-%b-%Y}: {len(k):,} customers joined in August 2026; {n_ch:,} ({n_ch / len(k):.1%}) churned "
+print(f"data to {DATA_END:%d-%b-%Y}: {len(k):,} customers joined {ACQ_FROM} .. {ACQ_TO}; {n_ch:,} ({n_ch / len(k):.1%}) churned "
       f"within {CHURN_DAYS} days; {len(seen):,} have a MoEngage id; "
       f"{(k['acquired'] + pd.Timedelta(days=CHURN_DAYS) > DATA_END).sum():,} have not reached day {CHURN_DAYS} yet")
 

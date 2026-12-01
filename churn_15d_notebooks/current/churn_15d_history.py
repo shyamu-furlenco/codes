@@ -77,6 +77,7 @@ fig.tight_layout(); plt.show()
 # MAGIC | v12 | 01-Dec | **+ payment health** (autopay mandate active / switched off, failed and expired rent payments, days since the last rent payment; gringotts payments service, all as of the scoring day). The previous version in the results and chart is now **v11.1**. Three blocks were tested against v11.1 (pass rule set before testing: within-day PR-AUC better on >= 3 of 4 folds and no metric worse for the best model): **payment health** gradient boosting better on 4/4 folds on August and on July + August, PR-AUC +0.003 to +0.004, ROC +0.005 to +0.010, top 10% recall +0.3 to +0.6 points; logistic regression neutral to mixed (August within-day -0.001). **Return attempts** (cancelled return requests, accepted retention offers) and **chatbot** (leave / problem / billing menu clicks, handovers) did not pass: too rare (0.2-0.4% of rows) and mixed, chatbot data only from 19-Aug. Their code is in git: churn_15d_notebooks/tested_not_added/ | gradient boosting (live run) | – | – | – | – | small gain; **exit test**: if your run's no-harm line shows WORSE for the best model, remove "payment health" from CURRENT_BLOCKS |
 # MAGIC | v12.1 | 01-Dec | **Payment health removed.** Your run (data to 30-Nov, 119,197 rows, same data as v11.1): gradient boosting (best model) PR-AUC 0.144 -> 0.141, within-day 0.172 -> 0.169, top 5% precision 14.8% -> 14.2%, top 10% precision 9.4% -> 9.3%; better on only 1 of 4 folds (logistic regression slightly better, but not the best model). The small gain in the local test (data to 23-24 Nov) was noise. Model back to v11.1; code in git churn_15d_notebooks/tested_not_added | gradient boosting | 0.144 (v11.1) | 0.758 | 14.8% | 9.4% | back to v11.1 |
 # MAGIC | test | 02-Dec | **Return-flow dynamics (external review ideas 1-4), not added.** Tested on top of v11.1 on July + August joiners, data to 30-Nov (305,859 rows), 12 folds (3 splits x 4) plus train-July / test-August; pass rule fixed beforehand (both models, >= 9 of 12 folds, gain > 2x the noise of random features = 0.0010, out-of-time better). Recent counts (7/14/30 days): within-day +0.0009 LR / +0.0001 GB. Spike in the last 7 days: -0.0001 / -0.0005. Recent depth (deepest step last 7/14 days, latest step): +0.0002 / -0.0008. Visit pattern (active days, gap between visits): +0.0011 / +0.0009 but out-of-time -0.0026 for GB. None passed: the model's return recency and depth features already carry this. Payment outcomes and portfolio changes (ideas 5, 7) were already tested (v12, 25-Nov) | – | – | – | – | – | no change |
+# MAGIC | v13 | 02-Dec | **Trained on July + August 2026 joiners** (was August only; MoEngage data covers July from 27-Jun). Same features, models and scoring days. Fair test on the SAME August test rows (data to 30-Nov, 8 folds): gradient boosting PR-AUC 0.144 -> 0.153 (7/8 folds), within-day 0.171 -> 0.181, ROC 0.757 -> 0.769, top 5% precision / recall 14.5% / 34.8% -> 15.0% / 35.8%, top 10% 9.4% / 44.7% -> 9.6% / 46.0%; logistic regression PR-AUC +0.007 (8/8). Run numbers from v13 on cover both months (305,859 final rows, 8,289 churners), so they are not comparable with v12.1 and earlier | gradient boosting | 0.200 (Jul+Aug run) | 0.801 | 20.5% | 13.6% | ▲ about +6% PR-AUC on the same customers |
 # MAGIC
 # MAGIC ### Metric tracker: every version, same data and same code (4-fold mean, gradient boosting)
 # MAGIC Recomputed 20-Nov on one dataset (data to 18-Nov) so the versions compare like for like. Precision / recall / accuracy are at
@@ -103,14 +104,14 @@ fig.tight_layout(); plt.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## How the feature table is built (August-2026 joiners)
+# MAGIC ## How the feature table is built (July + August 2026 joiners)
 # MAGIC
 # MAGIC **Question:** from what a customer has done so far (app use, service requests, orders), will they place the request to leave in the **next 15 days**?
 # MAGIC
 # MAGIC **Every model feature is explained in the feature dictionary at the end.**
 # MAGIC
 # MAGIC ### Rows, label and features
-# MAGIC * **Customers:** first rental item delivered or activated in August 2026, with a MoEngage id.
+# MAGIC * **Customers:** first rental item delivered or activated in July or August 2026 (August only up to v12.1), with a MoEngage id.
 # MAGIC * **Scoring days:** every customer is checked **every week, on days 14, 21, ... 84** after joining (v11; up to v10.1 days 15, 30,
 # MAGIC   45, 60, 75), giving one row per check, as
 # MAGIC   long as on that day they still hold an item not covered by an open return request (known on the day; v9).
@@ -130,8 +131,7 @@ fig.tight_layout(); plt.show()
 # MAGIC cell: to drop a block, remove its name there and run again. `churn_15d_checks` measures each block's value on top of the others.
 # MAGIC
 # MAGIC **Caveats:** only about 2,000 churners, so the test numbers are noisy. The churn rate per row is low (about 1-5%), so
-# MAGIC judge the model by **lift** (times better than random), not raw precision. The cohort is August only, so the model hasn't
-# MAGIC been tested on later months.
+# MAGIC judge the model by **lift** (times better than random), not raw precision. The model learns from July and August joiners (v13); later cohorts are tested with the out-of-time check in `churn_15d_checks`.
 
 # COMMAND ----------
 
@@ -172,7 +172,7 @@ fig.tight_layout(); plt.show()
 # MAGIC only what happened **before day S** counts, so the model never sees the future.
 # MAGIC
 # MAGIC **Rules that apply to every feature**
-# MAGIC * **Customer:** first FURLENCO_RENTAL item (not cancelled) delivered or activated in August 2026, with a MoEngage id.
+# MAGIC * **Customer:** first FURLENCO_RENTAL item (not cancelled) delivered or activated in July or August 2026, with a MoEngage id.
 # MAGIC * **Joining day (day 0):** the earliest delivery or activation date of the customer's rental items.
 # MAGIC * **Days:** India time (IST) calendar days after joining. "Before S" = days 0 to S-1. App events also must have been
 # MAGIC   exported by MoEngage before S (as a live run would see them).
