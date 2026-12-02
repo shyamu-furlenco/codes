@@ -11,9 +11,9 @@
 # MAGIC | 1. Settings | everything you change between runs | – |
 # MAGIC | 2. Data and features | reads the data and builds one row per customer per scoring day, using only what happened before that day | the short printout under each cell |
 # MAGIC | 3. Sanity checks | 13 automatic checks of the output: no future data, label rules, no feature that gives the answer away, a shuffled-label test | **all PASS** (a FAIL stops the run from being logged) |
-# MAGIC | 4. Results | current model vs the previous version, the first model (v4) and two no-model benchmarks (random, a simple rule) on all 9 metrics, the no-harm check, each scoring day | the 4-fold table and the no-harm line |
+# MAGIC | 4. Results | current model vs the previous version, the first model (v4) and two no-model benchmarks (random, a simple rule) on all 13 metrics, the no-harm check, each scoring day | the 4-fold table and the no-harm line |
 # MAGIC
-# MAGIC Each run is logged to MLflow (`churn_15d_experiment` in this folder: 11 numbers per run, open it to sort and compare).
+# MAGIC Each run is logged to MLflow (`churn_15d_experiment` in this folder: 15 numbers per run from v14, open it to sort and compare).
 # MAGIC Scores of all runs, change log and feature dictionary: `churn_15d_history`. Deep checks when adding or removing features:
 # MAGIC `churn_15d_checks`.
 
@@ -22,18 +22,19 @@
 # =============================================================================
 #  1. SETTINGS: the only cell you normally edit
 # =============================================================================
-VERSION = "v13"
-CHANGE = "Trained on July + August 2026 joiners (was August only); same features and scoring days"
+VERSION = "v14"
+CHANGE = ("+ account actions block (renewal commitment, bundle break, buy-out pricing, autopay switched off: 8 features); "
+          "metrics now also show precision / recall for the riskiest 1% and 2%")
 
 # cohort: customers whose first rental item was delivered or activated in these dates
 ACQ_FROM, ACQ_TO = "2026-07-01", "2026-08-31"          # July + August joiners since v13 (MoEngage data from 27-Jun-2026)
 
 # feature blocks the CURRENT model uses. Every block is always built; leave one out here to drop it from the model
-ALL_BLOCK_NAMES = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour"]
-CURRENT_BLOCKS = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour"]
+ALL_BLOCK_NAMES = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour", "account actions"]
+CURRENT_BLOCKS = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour", "account actions"]
 # the version the current model is compared with (no-harm check: the current model must be equal or better on every metric)
-REFERENCE_NAME = "v7.1"
-REFERENCE_BLOCKS = ["service requests", "days since joining", "checkout facts", "upsell orders"]
+REFERENCE_NAME = "v13"
+REFERENCE_BLOCKS = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour"]
 
 # label rules
 WINDOW = 15                     # churn request on days S .. S+14 after the scoring day S
@@ -63,6 +64,7 @@ print(f"settings: {VERSION} | cohort {ACQ_FROM}..{ACQ_TO} | current blocks: {', 
 # MAGIC | Days since joining | the scoring day itself (lock-ins end about day 91) |
 # MAGIC | Checkout facts, upsell orders | what was bought at joining, and live orders placed after joining |
 # MAGIC | App behaviour | autopay / renewal pages, tenure extension, shopping |
+# MAGIC | Account actions | renewal commitment, bundle break, buy-out pricing, autopay switched off (v14) |
 # MAGIC | Eligibility | who is scored on each day (still holds an item that is not under a placed return request) |
 # MAGIC | Feature table | one row per customer per scoring day: features, label, and whether the label is final |
 # MAGIC | Model helpers | the scoring functions used by the sanity checks, the results and `churn_15d_checks` |
@@ -515,6 +517,74 @@ print(f"block '{APP_BLOCK}' registered: {APP_FEATURES}")
 # COMMAND ----------
 
 # =============================================================================
+#  OPTIONAL BLOCK: ACCOUNT ACTIONS   added 02-Dec-2026, version v14
+#  TO DROP IT FROM THE MODEL: remove "account actions" from CURRENT_BLOCKS in the Settings cell.
+#
+#    source  : MoEngage events of the cohort (same table, IST-day and export-day rules as the app-behaviour cell)
+#    families and features (each: events on days 0..S-1, and days from the last one to S, 999 = never):
+#      renewal_commit   Renewal Tenure Selected, Products Selected for Renewal, Renewal Summary Page Opened
+#      bundle_break     bundle_break_sheet_shown, bundle_break_confirmed, bundle_break_abandoned
+#      buyout_pricing   TTO Product Selection Loaded, TTO Product Selected, TTO Offers and Discounts Page Opened,
+#                       TTO Offers and Discounts Applied, TTO Proceed to Checkout
+#      autopay_off      ACM End Mandate status screen loaded, Autopay Renewals KM bottom sheet - Switch to manual payments
+#    why     : they separate customers who are in the return flow but are renewing, buying out or splitting a bundle (a partial
+#              return, so no 15-day churn) from those who are really leaving (autopay switched off, no renewal activity).
+#              Strict test 02-Dec-2026 (July + August joiners, data to 30-Nov, 12 folds, judged on precision of the riskiest 2%,
+#              one cutoff): gradient boosting 31.6% -> 32.3% (11 / 12 folds), logistic regression 30.2% -> 31.3% (12 / 12),
+#              PR-AUC 0.2005 -> 0.2073, out-of-time (train July, test August) 24.0% -> 25.3%.
+#              Tested and NOT added on their own (no gain): FAQ / dispute pages, renewal offers, refunds list, autopay pitch
+#              accepted, plan merge (CTD), care add-on (VAS) pages
+# =============================================================================
+ACC_BLOCK = "account actions"
+ACC_FAMILIES = {
+    "renewal_commit": ["Renewal Tenure Selected", "Products Selected for Renewal", "Renewal Summary Page Opened"],
+    "bundle_break": ["bundle_break_sheet_shown", "bundle_break_confirmed", "bundle_break_abandoned"],
+    "buyout_pricing": ["TTO Product Selection Loaded", "TTO Product Selected", "TTO Offers and Discounts Page Opened",
+                       "TTO Offers and Discounts Applied", "TTO Proceed to Checkout"],
+    "autopay_off": ["ACM End Mandate status screen loaded", "Autopay Renewals KM bottom sheet - Switch to manual payments"]}
+ACC_FEATURES = [f"{fam}_{col}" for fam in ACC_FAMILIES for col in ["events", "days_since_last"]]
+
+ACC_FAMILY_OF = {e_: fam for fam, evs in ACC_FAMILIES.items() for e_ in evs}
+acc_daily = (spark.table(MOE_EVENTS)
+             .select("moengage_user_id", "event", "event_timestamp", "export_day")
+             .filter(F.col("event").isin(list(ACC_FAMILY_OF))
+                     & (F.col("export_day") >= d(pd.Timestamp(ACQ_FROM) - pd.Timedelta(days=1)))
+                     & (F.col("export_day") <= d(DATA_END + pd.Timedelta(days=3))))
+             .join(moe_users, "moengage_user_id")
+             .withColumn("day", F.to_date(F.from_utc_timestamp("event_timestamp", "Asia/Kolkata")))
+             .groupBy("user_id", "event", "day", "export_day").agg(F.count("*").alias("events"))
+             .toPandas())
+
+# ---- pandas from here: days 0-90 after joining, customers with a MoEngage id ----
+acd = acc_daily.assign(day=pd.to_datetime(acc_daily["day"])).merge(k[["user_id", "acquired"]], on="user_id")
+acd["day_n"] = (acd["day"] - acd["acquired"]).dt.days
+acd["avail_n"] = (pd.to_datetime(acd["export_day"]) - acd["acquired"]).dt.days
+acd = acd[acd["day_n"].between(0, CHURN_DAYS) & (acd["day"] <= DATA_END) & acd["user_id"].isin(seen["user_id"])]
+ACC_DAILY = (acd.assign(family=acd["event"].map(ACC_FAMILY_OF))
+             .groupby(["user_id", "family", "day_n", "avail_n"], as_index=False)["events"].sum())
+print(f"account actions: {len(ACC_DAILY):,} customer-family-days; customers per family: "
+      + ", ".join(f"{f_} {n:,}" for f_, n in ACC_DAILY.groupby("family")["user_id"].nunique().items()))
+
+def build_account_actions(keys):
+    """Per (user_id, S): events of each family on days 0..S-1 (exported before S), and days from the last one to S (999 = never)."""
+    x = ACC_DAILY.merge(keys, on="user_id")
+    x = x[(x["day_n"] < x["S"]) & (x["avail_n"] < x["S"])]
+    g = x.groupby(["user_id", "S", "family"])
+    out = pd.concat({"events": g["events"].sum(), "days_since_last": (x["S"] - x["day_n"]).groupby(
+        [x["user_id"], x["S"], x["family"]]).min()}, axis=1).unstack("family")
+    out.columns = [f"{fam}_{col}" for col, fam in out.columns]
+    out = out.reindex(index=pd.MultiIndex.from_frame(keys[["user_id", "S"]]), columns=ACC_FEATURES)
+    for c_ in ACC_FEATURES:
+        out[c_] = out[c_].fillna(NEVER if c_.endswith("days_since_last") else 0)
+    return out.astype(int)
+
+OPTIONAL_BLOCKS[ACC_BLOCK] = {"features": ACC_FEATURES, "build": build_account_actions}
+print(f"block '{ACC_BLOCK}' registered: {ACC_FEATURES}")
+
+
+# COMMAND ----------
+
+# =============================================================================
 #  ELIGIBILITY AS OF THE SCORING DAY (v9, rebuilt in v10): who gets a row on day S (run the setup cell first)
 #    held item  : a rental item delivered or activated before S, and NOT out of the customer's hands on day S. An item is out
 #                 when its last exit-related state change before S is an exit: PICKED_UP, SWAPPED, PURCHASED (rent-to-purchase),
@@ -732,7 +802,7 @@ print(f"churners counted across all windows: {int(FEATURE_TABLE['churn_next15'].
 # =============================================================================
 #  MODEL HELPERS (used by the sanity checks, the results and churn_15d_checks)
 #    prep        : "days since" capped at 120, everything log-scaled (log(1 + x))
-#    top_k       : flag the riskiest frac of rows: precision, recall, lift, accuracy
+#    top_k       : flag the riskiest frac of rows (one cutoff over all scoring days): precision, recall, lift, accuracy
 #    within_day  : PR-AUC inside each scoring day, averaged (the calendar cannot raise it)
 #    scores      : every tracked metric for one set of scores
 # =============================================================================
@@ -775,13 +845,14 @@ MODELS = {"logistic regression": lambda: make_pipeline(StandardScaler(), Logisti
 
 
 METRICS = ["PR-AUC", "within-day PR-AUC", "ROC-AUC", "top 5% precision %", "top 5% recall %", "top 5% accuracy %",
-           "top 10% precision %", "top 10% recall %", "top 10% accuracy %"]
+           "top 10% precision %", "top 10% recall %", "top 10% accuracy %",
+           "top 1% precision %", "top 1% recall %", "top 2% precision %", "top 2% recall %"]   # 1% / 2%: v14 (precision focus)
 
 
 def scores(p, yt, days):
     """Every tracked metric for scores p on labels yt (days = scoring day of each row)."""
     out = {"PR-AUC": average_precision_score(yt, p), "within-day PR-AUC": within_day(p, yt, days), "ROC-AUC": roc_auc_score(yt, p)}
-    for frac in (0.05, 0.10):
+    for frac in (0.01, 0.02, 0.05, 0.10):
         prec, rec, _, acc = top_k(p, yt, frac)
         out |= {f"top {frac:.0%} precision %": 100 * prec, f"top {frac:.0%} recall %": 100 * rec,
                 f"top {frac:.0%} accuracy %": 100 * acc}
@@ -903,7 +974,8 @@ else:
 # MAGIC dues counts only) and two **no-model benchmarks**, all on the same rows: **random** (no information at all) and a **simple rule**
 # MAGIC (customers sorted by the deepest return step they reached, then by how recently: what the team could do without any model).
 # MAGIC The gap between the simple rule and the current model is what the model adds.
-# MAGIC 4-fold (each customer group held out once), all 9 metrics, the no-harm check, and the current model by scoring day.
+# MAGIC 4-fold (each customer group held out once), all 13 metrics (from v14 also precision / recall when calling only the riskiest
+# MAGIC 1% or 2%: the precision-focused operating point, printed as OPERATING POINT), the no-harm check, and the current model by scoring day.
 # MAGIC Accuracy is shown next to "always say no churn" (about 98%), so read it only as up or down.
 # MAGIC **Alert simulation** (end of the results): who the retention team would have called and how many days before the request,
 # MAGIC flagging the riskiest 10% per 15 days (4.7% per week). Unlike precision / recall it can compare different scoring days, so use it
@@ -919,7 +991,9 @@ else:
 #    models  : logistic regression and gradient boosting
 #    scores  : 4-fold (customers split by user_id % 4, each fold held out once) and held-out = fold 0; per-day table from
 #              out-of-fold scores (every customer scored by a model that never saw them)
-#    metrics : PR-AUC, within-day PR-AUC, ROC-AUC, and precision / recall / accuracy with the riskiest 5% and 10% flagged
+#    metrics : PR-AUC, within-day PR-AUC, ROC-AUC, and precision / recall / accuracy with the riskiest 5% and 10% flagged;
+#              precision / recall with the riskiest 1% and 2% flagged (v14). One cutoff over all scoring days: the riskiest
+#              rows of the whole table, so most calls go to customers near the end of the lock-in
 #              (accuracy: compare with always saying "no churn", printed below; read only as up or down)
 #    no-harm : current minus reference on every 4-fold metric, both models
 #    logging : the next cell (MLflow), only when no sanity check failed
@@ -975,6 +1049,10 @@ p_best = OOF[("current", BEST)]
 per_day = pd.DataFrame([{"scoring day": s_, "rows": int(m_.sum()), "churn %": 100 * y[m_].mean(),
                          **scores(p_best[m_], y[m_], sday[m_])} for s_ in sorted(set(sday)) for m_ in [sday == s_]]
                        ).set_index("scoring day")
+op_ = FOURFOLD.loc[("current", BEST)]
+print(f"\nOPERATING POINT ({BEST}, 4-fold): call the riskiest 1% -> precision {op_['top 1% precision %']:.1f}%, "
+      f"recall {op_['top 1% recall %']:.1f}% | riskiest 2% -> {op_['top 2% precision %']:.1f}%, {op_['top 2% recall %']:.1f}% | "
+      f"riskiest 5% -> {op_['top 5% precision %']:.1f}%, {op_['top 5% recall %']:.1f}%")
 print(f"\nCurrent model ({BEST}) by scoring day, out-of-fold:")
 print(per_day.drop(columns="within-day PR-AUC").round(3).to_string())
 
@@ -1029,18 +1107,21 @@ display(MODEL_INPUT)
 # =============================================================================
 #  MLFLOW: log this run (readable in Databricks: open churn_15d_experiment in this folder)
 #    one run per run of this notebook, named "<VERSION> | data to <date>"; tags: version, change, cohort
-#    11 metrics only, numbered so they show in this order (current model, best model type, 4-fold):
+#    15 metrics, numbered so they show in this order (current model, best model type, 4-fold):
 #      1_pr_auc  2_roc_auc  3_within_day_pr_auc  4_precision_top10  5_recall_top10  6_accuracy_top10
 #      7_precision_top5  8_recall_top5  9_accuracy_top5   (precision / recall / accuracy in %, riskiest 10% / 5% flagged)
+#      10_precision_top2  11_recall_top2  12_precision_top1  13_recall_top1   (riskiest 2% / 1%, from v14)
 #      gain_pr_auc_vs_reference = current minus the previous version, same data (like for like)
-#      no_harm_pass             = 1 if the best model is equal or better than the previous version on all 9 metrics
+#      no_harm_pass             = 1 if the best model is equal or better than the previous version on all 13 metrics
 #    detail (every model type and feature set, 4-fold and held-out; per scoring day) is attached as all_scores.csv and
 #    per_scoring_day.csv, with the sanity-check table as sanity_checks.csv
 #    logged only when LOG_RUN is True and no sanity check failed; without MLflow this cell only prints a message
 # =============================================================================
 HEADLINE = {"1_pr_auc": "PR-AUC", "2_roc_auc": "ROC-AUC", "3_within_day_pr_auc": "within-day PR-AUC",
             "4_precision_top10": "top 10% precision %", "5_recall_top10": "top 10% recall %", "6_accuracy_top10": "top 10% accuracy %",
-            "7_precision_top5": "top 5% precision %", "8_recall_top5": "top 5% recall %", "9_accuracy_top5": "top 5% accuracy %"}
+            "7_precision_top5": "top 5% precision %", "8_recall_top5": "top 5% recall %", "9_accuracy_top5": "top 5% accuracy %",
+            "10_precision_top2": "top 2% precision %", "11_recall_top2": "top 2% recall %",
+            "12_precision_top1": "top 1% precision %", "13_recall_top1": "top 1% recall %"}
 if not LOG_RUN:
     print("not logged to MLflow (LOG_RUN = False: run from churn_15d_checks)")
 elif not SANITY_OK:
@@ -1060,7 +1141,7 @@ else:
             mlflow.log_text(per_day.round(5).to_csv(), "per_scoring_day.csv")
             mlflow.log_text(SANITY.to_csv(index=False), "sanity_checks.csv")
             mlflow.log_text(ALERTS.to_csv(index=False), "alert_simulation.csv")
-        print(f"MLflow: '{VERSION} | data to {DATA_END:%d-%b-%Y}' logged to {MLFLOW_EXPERIMENT} with 11 metrics "
+        print(f"MLflow: '{VERSION} | data to {DATA_END:%d-%b-%Y}' logged to {MLFLOW_EXPERIMENT} with {len(HEADLINE) + 2} metrics "
               f"(details in all_scores.csv)")
     except Exception as err:
         print(f"MLflow logging skipped ({type(err).__name__}: {err}); the results above are unaffected")
@@ -1079,8 +1160,9 @@ BARS = [("random", "no model", "random\n(no model)", "#e4e3de"),
         ("simple rule", "no model", "simple rule\n(no model)", "#b9b8b2"),
         ("reference", BEST, f"previous\n({REFERENCE_NAME})", "#86b6ef"),
         ("current", BEST, f"current\n({VERSION})", "#eb6834")]
-panels = [("PR-AUC", 1), ("ROC-AUC", 1), ("top 10% precision %", 0.01), ("top 10% recall %", 0.01), ("top 10% accuracy %", 0.01)]
-fig, axes = plt.subplots(1, len(panels), figsize=(18, 4.2), facecolor=SURFACE)
+panels = [("PR-AUC", 1), ("ROC-AUC", 1), ("top 1% precision %", 0.01), ("top 2% precision %", 0.01), ("top 2% recall %", 0.01),
+          ("top 10% precision %", 0.01), ("top 10% recall %", 0.01)]
+fig, axes = plt.subplots(1, len(panels), figsize=(22, 4.2), facecolor=SURFACE)
 for ax, (m_, scale) in zip(axes, panels):
     vals = [FOURFOLD.loc[(role_, model_), m_] for role_, model_, _, _ in BARS]
     bars = ax.bar([name_ for _, _, name_, _ in BARS], vals, color=[col_ for _, _, _, col_ in BARS])

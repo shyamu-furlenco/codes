@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # churn_15d_history: scores of every run, change log, feature dictionary
 # MAGIC Read only: nothing here changes the model. Run the code cell to refresh the scores.
-# MAGIC * **Scores of every run** (code cell): the 11 numbers MLflow keeps for each run of `churn_15d_model`, and a chart.
+# MAGIC * **Scores of every run** (code cell): the numbers MLflow keeps for each run (11 up to v13, 15 from v14) of `churn_15d_model`, and a chart.
 # MAGIC * **Change log:** every version, what changed, why, and its effect.
 # MAGIC * **Reference:** how the feature table is built, who is scored, why the checkout facts are in, and the feature dictionary.
 
@@ -11,6 +11,7 @@
 # =============================================================================
 #  SCORES OF EVERY RUN (read from MLflow; nothing is recomputed). Sort or filter a column, or click "+" to chart
 #    1_pr_auc .. 9_accuracy_top5 : the current model (best model type), 4-fold; precision / recall / accuracy in %
+#    10_precision_top2 .. 13_recall_top1 : precision / recall calling only the riskiest 2% / 1% (from v14; blank before)
 #    gain_pr_auc_vs_reference    : PR-AUC gained over the previous version on the same data
 #    no_harm_pass                : 1 = no metric worse than the previous version
 #    runs named "(before split)" were logged from the older notebook; blank = metric not tracked then
@@ -29,7 +30,7 @@ print(f"{len(SCORES)} runs in {MLFLOW_EXPERIMENT}")
 display(SCORES)
 
 panels = [("1_pr_auc", "PR-AUC"), ("2_roc_auc", "ROC-AUC"), ("4_precision_top10", "precision, top 10% (%)"),
-          ("5_recall_top10", "recall, top 10% (%)"), ("6_accuracy_top10", "accuracy, top 10% (%)")]
+          ("5_recall_top10", "recall, top 10% (%)"), ("10_precision_top2", "precision, top 2% (%, from v14)")]
 fig, axes = plt.subplots(1, len(panels), figsize=(18, 3.8), facecolor="#fcfcfb")
 for ax, (k_, title) in zip(axes, panels):
     if k_ in SCORES:
@@ -104,6 +105,10 @@ fig.tight_layout(); plt.show()
 # MAGIC **Data facts behind the ceiling (19-Nov, data to 18-Nov):** of 2,178 churners, 709 (32.6%) fired no return event before
 # MAGIC the day of their request (638 only in the request session itself, 71 none at all), so no return-flow feature can rank
 # MAGIC them early. See the churner cell under the app-events cell.
+# MAGIC | test | 02-Dec | **Precision focus: how the call list is cut** (no model change, v13 scores). One cutoff over all scoring days instead of the riskiest x% of each day | gradient boosting | – | – | – | – | Top 10% per day 11.5% precision → **one cutoff, riskiest 2%: 31.7% (recall 23.4%); riskiest 1%: 40.1% (recall 14.8%)**; out-of-time (train July, test August) 24.0% / 31.6%. One cutoff beats per-day cutting at the same number of calls (higher precision AND recall): per-day cutting forces calls onto day-14/21 customers who rarely leave. Averaging logistic regression and gradient boosting adds nothing |
+# MAGIC | test | 02-Dec | 10 behaviour groups from the churner-vs-stayer comparison (FAQ / dispute, buy-out pricing, renewal offers, bundle break, autopay switched off, refunds list, renewal tenure / summary, autopay accepted, plan merge, care add-on), strict 12-fold test judged on precision of the riskiest 2% (one cutoff) | – | – | – | – | – | Alone, only bundle break passes; FAQ / dispute, renewal offers, refunds, autopay accepted, plan merge and care add-on add nothing. As of the scoring day they are rare (buy-out pricing in 2.9% of churn rows) and overlap with the return flow. Together they help by **removing false alarms**: return-flow customers who are also renewing, pricing a buy-out or splitting a bundle (only 16% leave in 15 days) drop out of the top list; those with autopay switched off come in. The best 4 groups (8 features) do as well as all 10 (20 features) → v14 |
+# MAGIC | **v14** | 02-Dec | **+ account actions block** (8 features): renewal commitment, bundle break, buy-out pricing, autopay switched off. **Metrics now include precision / recall for the riskiest 1% and 2%** (one cutoff) | gradient boosting | local 0.208 (v13 0.200) | local 0.804 | local 20.8% | local 13.9% | Local run of this notebook (July + August joiners, data to 30-Nov, 4-fold): all 13 checks PASS; **riskiest 2% precision 31.6% → 32.4%, riskiest 1% 40.0% → 40.8%**, top 10% recall 50.3% → 51.1%; every metric equal or better, PR-AUC better on 4 / 4 folds for both models. Strict 12-fold test: better on 11 / 12 (gradient boosting) and 12 / 12 (logistic regression) folds; out-of-time riskiest 2% 24.0% → 25.3%. Replace with the live run's numbers after the first Databricks run |
+# MAGIC
 
 # COMMAND ----------
 
@@ -130,7 +135,8 @@ fig.tight_layout(); plt.show()
 # MAGIC day 10, so it is 20. Meena never used it, so it is 999. The model then predicts whether each places the request on days 30-44.
 # MAGIC
 # MAGIC ### Feature blocks
-# MAGIC Each group of extra features (service requests, days since joining, checkout facts, upsell orders, app behaviour) is built
+# MAGIC Each group of extra features (service requests, days since joining, checkout facts, upsell orders, app behaviour, account
+# MAGIC actions) is built
 # MAGIC by its own cell in `churn_15d_model`. Which blocks the model uses is set in one place, `CURRENT_BLOCKS` in the Settings
 # MAGIC cell: to drop a block, remove its name there and run again. `churn_15d_checks` measures each block's value on top of the others.
 # MAGIC
@@ -171,7 +177,7 @@ fig.tight_layout(); plt.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Feature dictionary: every column the model uses (29 features, v12.1)
+# MAGIC ## Feature dictionary: every column the model uses (37 features, v14)
 # MAGIC One row per customer per **scoring day S** (every week: 14, 21, ... 84 days after joining). Every feature is measured **as of S**:
 # MAGIC only what happened **before day S** counts, so the model never sees the future.
 # MAGIC
@@ -255,3 +261,14 @@ fig.tight_layout(); plt.show()
 # MAGIC
 # MAGIC Which blocks the model uses is set by `CURRENT_BLOCKS` in the Settings cell of `churn_15d_model`; a block left out there
 # MAGIC disappears from the model.
+# MAGIC
+# MAGIC ### Account actions (MoEngage app events, v14)
+# MAGIC Each family gives two features: `<family>_events` = how many of its events happened on days 0..S-1 (and were exported before S), and
+# MAGIC `<family>_days_since_last` = S minus the last day with one of them (999 = never).
+# MAGIC | Family | Events counted | Why it matters |
+# MAGIC |---|---|---|
+# MAGIC | `renewal_commit` | Renewal Tenure Selected, Products Selected for Renewal, Renewal Summary Page Opened | looking at renewing: lowers risk, even for customers who also visited the return pages |
+# MAGIC | `bundle_break` | bundle_break_sheet_shown, bundle_break_confirmed, bundle_break_abandoned | splitting a bundle usually means a partial return, not a full exit within 15 days |
+# MAGIC | `buyout_pricing` | TTO Product Selection Loaded, TTO Product Selected, TTO Offers and Discounts Page Opened / Applied, TTO Proceed to Checkout | pricing a buy-out (keeping the item) rather than returning everything |
+# MAGIC | `autopay_off` | ACM End Mandate status screen loaded, Autopay Renewals KM bottom sheet - Switch to manual payments | switching autopay off: raises risk |
+# MAGIC
