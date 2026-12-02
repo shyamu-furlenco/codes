@@ -1,0 +1,65 @@
+TARGET: churn request between the scoring day and day 45 after joining | rows 167,675 (33,912 customers), churn 1.57% | 4-fold out-of-fold | always-no-churn accuracy 98.43%
+
+features                        base (v13 features)                   FINAL (base + E1,E2,E3,P1,T1)                   benchmark: random benchmark: simple rule
+model                           logistic regression gradient boosting           logistic regression gradient boosting          no model               no model
+n features                                  29.0000           29.0000                       47.0000           47.0000               NaN                    NaN
+PR-AUC                                       0.0846            0.0816                        0.0934            0.0856            0.0156                 0.0467
+within-day PR-AUC                            0.0868            0.0793                        0.0938            0.0826            0.0158                 0.0551
+ROC-AUC                                      0.7471            0.7554                        0.7593            0.7656            0.4978                 0.6078
+top 5% precision %                           8.4447            8.4685                        9.1484            8.7786            1.4671                 6.7987
+top 5% recall %                             26.9304           27.0065                       29.1746           27.9954            4.6786                21.6812
+top 5% accuracy %                           94.2764           94.2788                       94.3468           94.3098           93.5786                94.1118
+top 10% precision %                          5.9578            5.6894                        6.2977            6.1546            1.4730                 4.8068
+top 10% recall %                            37.9992           36.2876                       40.1674           39.2545            9.3952                30.6580
+top 10% accuracy %                          89.6234           89.5697                       89.6914           89.6627           88.7264                89.3932
+top 10% lift                                 3.8000            3.6300                        4.0200            3.9300            0.9400                 3.0700
+OUT-OF-TIME Jul->Aug PR-AUC                  0.0810            0.0625                        0.0918            0.0687               NaN                    NaN
+OUT-OF-TIME top 10% precision %              5.7300            4.8900                        6.1400            5.5100               NaN                    NaN
+
+FINAL model, best type = logistic regression. BY SCORING DAY:
+ score on day predicts days  customers  churn %  PR-AUC  (base)  ROC-AUC  top 5% precision %  top 10% precision %  top 10% recall %  lift
+           14         14-45      33900     2.62   0.084   0.074    0.655                10.4                  7.6              28.8   2.9
+           21         21-45      33779     2.28   0.102   0.090    0.687                11.7                  8.1              35.5   3.5
+           28         28-45      33571     1.67   0.114   0.107    0.734                11.7                  7.3              43.7   4.4
+           35         35-45      33303     0.89   0.103   0.100    0.748                 6.8                  4.2              47.0   4.7
+           42         42-45      33122     0.35   0.066   0.063    0.790                 3.0                  1.9              55.7   5.6
+
+CALL LISTS, ALL SCORING DAYS (every weekly score) (logistic regression):
+call the riskiest  calls  precision %  recall %  lift  churners reached
+               1%   1676         20.9      13.3  13.3               350
+               2%   3353         15.1      19.3   9.6               507
+               5%   8383          9.1      29.2   5.8               767
+              10%  16767          6.3      40.2   4.0              1056
+              20%  33535          4.4      56.0   2.8              1472
+
+CALL LISTS, ONE SCORE PER CUSTOMER ON DAY 14 -> leave by day 45? (logistic regression):
+call the riskiest  calls  precision %  recall %  lift  churners reached
+               1%    339         19.8       7.5   7.5                67
+               2%    678         16.1      12.3   6.1               109
+               5%   1695         10.4      19.8   4.0               176
+              10%   3390          7.6      28.8   2.9               256
+              20%   6780          5.5      41.8   2.1               371
+
+CALIBRATION (logistic regression): predicted vs actual 45-day churn by risk band
+                       rows  predicted_pct  actual_pct
+band                                                  
+(-0.000882, 0.00959]  83838           0.46        0.55
+(0.00959, 0.0215]     50302           1.46        1.38
+(0.0215, 0.0312]      16767           2.55        2.48
+(0.0312, 0.0436]       8384           3.63        3.45
+(0.0436, 0.116]        6707           6.40        6.22
+(0.116, 0.795]         1677          21.10       20.87
+
+TOP 12 FEATURES (gradient boosting, PR-AUC drop when shuffled):
+mix_mattress_bed_items         0.1029
+join_discount_share            0.0997
+join_payable                   0.0967
+join_volume_cft                0.0874
+join_discount                  0.0701
+days_since_joining             0.0674
+renewal_browse_events          0.0470
+mix_categories                 0.0333
+join_items                     0.0299
+return_flow_days_since_last    0.0244
+shopping_events                0.0235
+src_web                        0.0188
