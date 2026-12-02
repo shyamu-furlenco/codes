@@ -2,8 +2,10 @@
 #  PART A: FIRST YEAR. What long-stayers do vs year-1 churners, in the same 60-day windows after joining
 #    a customer counts in a window only if they were with us for the WHOLE window:
 #      long-stayers                 all (they stayed 365+ days)
-#      year-1 churners              only those whose churning request came AFTER the window ended (and before day 365),
-#                                   so both groups had the same time to act; the difference is "leaves later this year" vs "stays"
+#      year-1 churners              only those whose churning request came at least CHURNER_GAP_DAYS AFTER the window ended
+#                                   (and before day 365), so both groups had the same time to act and a churner's last weeks
+#                                   before leaving are never inside the window; the difference is "leaves later this year" vs "stays"
+#    'paid ahead: 6 / 12 months' are partly built in: a customer who prepays 6-12 months can hardly leave inside year 1
 #      side groups                  all
 #    and only if the activity's source has data for the whole window (window start on or after the source's 'from' date)
 #    share = customers who did the activity at least once in the window / customers counted in that window
@@ -14,7 +16,7 @@ base = k[k["group"].isin(A_GROUPS)][["user_id", "group", "acquired", "decision_d
 WLAB = [f"days {w0}-{w1}" for w0, w1 in WINDOWS]
 rows = []
 for (w0, w1), lab in zip(WINDOWS, WLAB):
-    b = base[(base["group"] != "year-1 churner") | (base["decision_day_n"] > w1)].assign(window=lab, w0=w0, w1=w1)
+    b = base[(base["group"] != "year-1 churner") | (base["decision_day_n"] > w1 + CHURNER_GAP_DAYS)].assign(window=lab, w0=w0, w1=w1)
     rows.append(b)
 CW = pd.concat(rows, ignore_index=True)                                         # customer-window rows
 CW["window"] = pd.Categorical(CW["window"], categories=WLAB, ordered=True)

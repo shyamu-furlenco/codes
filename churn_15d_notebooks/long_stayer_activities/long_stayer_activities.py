@@ -16,18 +16,24 @@
 # MAGIC * **Part A, first year:** long-stayers vs year-1 churners in the same 60-day windows after joining. A churner counts in a window only if they were still with us for the whole window (left later that year), so both groups had the same time to act.
 # MAGIC * **Part B, recent (Aug-Nov 2026, when app data exists):** long-stayers vs long-tenure leavers, in the 90 days (orders, payments, tickets, NPS) and 30 days (app) before the leaver's request. Stayers get a reference day spread over the same weeks.
 # MAGIC
-# MAGIC ## Key findings (first run, data to 01-Dec-2026)
-# MAGIC | Finding | First year (stayer vs churner, % per 60-day window) | Recent (stayer vs leaver, 90 days before) |
+# MAGIC ## Key findings (first run, data to 01-Dec-2026; checked for the traps listed under each)
+# MAGIC | Finding | First year: stayer vs churner, % per 60-day window | Recent: stayer vs leaver, 90 days before |
 # MAGIC |---|---|---|
-# MAGIC | **They pay ahead.** 58% of long-stayers paid for 3+ months at once in the last 12 months | **15.0 vs 8.4** (1.8x) | **30.3 vs 11.5** (2.6x) |
-# MAGIC | **They pay late less often** (but most still miss a due date sometimes) | overdue 30.3 vs 36.3; late fee 7.3 vs 11.9 | overdue 42.1 vs 55.2; late fee 13.1 vs 22.1 |
-# MAGIC | **Autopay ON is not a marker**; switching it OFF is a leaving sign | on 37.5 vs 35.7; off 2.2 vs 3.7 | on 42.1 vs 42.2; off **3.9 vs 8.9** |
-# MAGIC | **They need us less**: half the tickets | tickets 6.3 vs 12.4; service requests 3.3 vs 4.5 | tickets **6.3 vs 12.8**; billing tickets 3.8 vs 6.4 |
-# MAGIC | **They are quiet in the app** | n/a (no app data before Jun-2026) | no app use in 30 days: **32% vs 14%**; median 1 vs 3 app days; help / chatbot 8.7 vs 28.3% |
+# MAGIC | **They have fewer problems and contact us half as often** | tickets **6.3 vs 12.1** (0.52x); delivery tickets 1.9 vs 4.2; repair tickets 1.7 vs 3.3; replacements 1.2 vs 1.9; service requests 3.3 vs 4.7 | tickets **6.3 vs 12.8**; billing tickets 3.8 vs 6.4 |
+# MAGIC | **They pay late less often** (but most still miss a due date sometimes: 69% in the last 12 months) | overdue 30.3 vs 34.3; late fee **7.3 vs 11.1** (0.65x) | overdue 42.1 vs 55.2; late fee **13.1 vs 22.1** |
+# MAGIC | **Autopay ON is not a marker; switching it OFF is a leaving sign** | on 37.5 vs 34.3; off 2.2 vs 3.3 | on 42.1 vs 42.2; off **3.9 vs 8.9** |
+# MAGIC | **They commit longer, but mostly by construction.** A 6- or 12-month prepay makes leaving soon almost impossible; the 3-month prepay, which does not, is only a little higher | 3 months **8.8 vs 7.7** (1.15x); 6 months 5.5 vs 1.8; 12 months 0.8 vs 0.1 | 3 months 18.3 vs 10.8; 6 months 9.8 vs 0.6 (a leaver will not prepay) |
+# MAGIC | **App use is the same until a leaver decides** | n/a (no app data before Jun-2026) | days 31-60 before: no app use **32.3% vs 29.7%**, median 1 vs 1 app day; days 1-30 before: 32.3% vs 13.7%, help / chatbot 8.7 vs 28.3%, service requests 5.2 vs 14.8%, swap 4.3 vs 10.3% |
 # MAGIC | **NPS does not separate them** | n/a (NPS from 2026) | promoters 53.9 vs 55.0% of answers; mean score 7.3 vs 7.0 |
-# MAGIC | **Upsells: mixed** | 2.6 vs 4.6 (churners order more) | 2.5 vs 0.7 |
+# MAGIC | **Upsells: no stayer habit** | 2.6 vs 5.2 (churners order more) | 2.5 vs 0.7 |
 # MAGIC
-# MAGIC **In one line:** long-stayers are low-touch, pay-ahead renters. They commit to 3-12 month renewals, pay a little more on time, rarely contact us and rarely open the app. Nothing in what they *say* (NPS) separates them; what they *pay* does.
+# MAGIC **In one line:** long-stayers are low-friction renters. They have fewer product and delivery problems, contact us half as often and pay late less often. App use and NPS look the same as leavers' until the month a leaver decides. The 6-12 month prepays look like loyalty but mostly lock customers in; they are not evidence that prepaying makes people stay.
+# MAGIC
+# MAGIC **What long-stayers do (last 12 months, % of long-stayers):** paid by hand 94 | renewed on autopay 42 (autopay on today: 40) | missed a due date 69 | late fee 26 | paid ahead 3 months 32, 6 months 28, 12 months 12 | ticket 19 (billing 12) | service request 12 | ordered more 10 | buy-out 1.
+# MAGIC
+# MAGIC **Robustness checks built in:** churners count in a window only if they stayed 30+ days after it (`CHURNER_GAP_DAYS`), so their last weeks are left out. Ticket and late-fee gaps hardly move with the gap: 0.50 -> 0.52x and 0.61 -> 0.65x. Prepay is split by length, and app use is also shown a month earlier (`APP_EARLY`). Reweighting churners to long-stayers' joining months changes nothing material, except autopay on (churners 39.6% vs 37.5%).
+# MAGIC
+# MAGIC **Early signal worth testing in churn_15d:** a month before leaving, leavers already open the return flow more (9.4% vs 5.2%). Everything else in the app is flat until the final 30 days.
 # MAGIC
 # MAGIC **Caveats**
 # MAGIC * **"Never returned anything" is strict.** Customers who add and return items (often heavy upsellers) are not long-stayers even if they stay; they sit in "other" (51,477). That partly explains the first-year upsell gap.
@@ -48,10 +54,13 @@ TEST_ACCOUNTS = [1243606]                           # internal test account (goe
 
 # Part A: first year after joining, in 60-day windows (days after joining, both ends included)
 WINDOWS = [(0, 59), (60, 119), (120, 179), (180, 239), (240, 299)]
+CHURNER_GAP_DAYS = 30             # a year-1 churner counts in a window only if they stayed this many days AFTER it (their last
+                                  # weeks before leaving, with more tickets and late payments, are then never inside the window)
 
 # Part B: recent behaviour (Aug-2026 on: app data exists from 27-Jun-2026, so a 30-day look-back fits)
 RECENT_FROM = "2026-08-01"        # leavers: churning request on RECENT_FROM .. data date; stayers: a reference day in the same range
 APP_LOOKBACK_DAYS = 30            # app events in the 30 days before the request / reference day
+APP_EARLY = (31, 60)              # and, as a check, days 31-60 before it (a month before the decision period)
 OPS_LOOKBACK_DAYS = 90            # orders, swaps, service requests, tickets, NPS in the 90 days before it
 
 print(f"cohort {JOIN_FROM}..{JOIN_TO} | long-stayer = never placed a return request, still holds items, paid up to "
@@ -301,6 +310,9 @@ ACTIVITIES = pd.DataFrame([
     # activity                              kind         from
     ("ordered more items (upsell)",         "behaviour", "2024-01-01"),
     ("paid ahead for 3+ months",            "behaviour", "2024-01-01"),
+    ("paid ahead: 3 months",                "behaviour", "2024-01-01"),
+    ("paid ahead: 6 months",                "behaviour", "2024-01-01"),
+    ("paid ahead: 12 months",               "behaviour", "2024-01-01"),
     ("bought an item (buy-out)",            "behaviour", "2024-01-01"),
     ("upgraded / swapped an item",          "behaviour", "2026-02-04"),
     ("relocated with us",                   "behaviour", "2026-08-31"),
@@ -326,6 +338,8 @@ ev_parts = []
 add = lambda df, name: ev_parts.append(df.assign(day=pd.to_datetime(df["day"]), activity=name)[["user_id", "day", "activity"]])
 add(raw["upsell"], "ordered more items (upsell)")
 add(raw["long_renewal"], "paid ahead for 3+ months")
+for t in [3, 6, 12]:              # a 6- or 12-month prepay makes leaving soon almost impossible: read those as commitment, not a cause
+    add(raw["long_renewal"][raw["long_renewal"]["tenure_in_months"] == t], f"paid ahead: {t} months")
 add(raw["buyout"], "bought an item (buy-out)")
 add(raw["swap"], "upgraded / swapped an item")
 add(raw["relocation"], "relocated with us")
@@ -386,7 +400,7 @@ print(GLANCE.to_string())
 
 # MAGIC %md
 # MAGIC ## 4. Part A: the first year, long-stayers vs year-1 churners
-# MAGIC Same 60-day windows after joining. A year-1 churner counts in a window only if they were still with us for the whole window, so the comparison is "will leave later this year" vs "stays". Shares are pooled over windows; the second table shows each window.
+# MAGIC Same 60-day windows after joining. A year-1 churner counts in a window only if they stayed `CHURNER_GAP_DAYS` (30) days after it. The comparison is then "will leave later this year" vs "stays", and a churner's last weeks before leaving never fall inside the window. Shares are pooled over windows; the second table shows each window. Read `paid ahead: 6 / 12 months` as partly built in: a customer who prepays that long can hardly leave inside year 1.
 
 # COMMAND ----------
 
@@ -394,8 +408,10 @@ print(GLANCE.to_string())
 #  PART A: FIRST YEAR. What long-stayers do vs year-1 churners, in the same 60-day windows after joining
 #    a customer counts in a window only if they were with us for the WHOLE window:
 #      long-stayers                 all (they stayed 365+ days)
-#      year-1 churners              only those whose churning request came AFTER the window ended (and before day 365),
-#                                   so both groups had the same time to act; the difference is "leaves later this year" vs "stays"
+#      year-1 churners              only those whose churning request came at least CHURNER_GAP_DAYS AFTER the window ended
+#                                   (and before day 365), so both groups had the same time to act and a churner's last weeks
+#                                   before leaving are never inside the window; the difference is "leaves later this year" vs "stays"
+#    'paid ahead: 6 / 12 months' are partly built in: a customer who prepays 6-12 months can hardly leave inside year 1
 #      side groups                  all
 #    and only if the activity's source has data for the whole window (window start on or after the source's 'from' date)
 #    share = customers who did the activity at least once in the window / customers counted in that window
@@ -406,7 +422,7 @@ base = k[k["group"].isin(A_GROUPS)][["user_id", "group", "acquired", "decision_d
 WLAB = [f"days {w0}-{w1}" for w0, w1 in WINDOWS]
 rows = []
 for (w0, w1), lab in zip(WINDOWS, WLAB):
-    b = base[(base["group"] != "year-1 churner") | (base["decision_day_n"] > w1)].assign(window=lab, w0=w0, w1=w1)
+    b = base[(base["group"] != "year-1 churner") | (base["decision_day_n"] > w1 + CHURNER_GAP_DAYS)].assign(window=lab, w0=w0, w1=w1)
     rows.append(b)
 CW = pd.concat(rows, ignore_index=True)                                         # customer-window rows
 CW["window"] = pd.Categorical(CW["window"], categories=WLAB, ordered=True)
@@ -455,7 +471,7 @@ print(BY_WIN.T.to_string())
 
 # MAGIC %md
 # MAGIC ## 5. Part B: recent behaviour, long-stayers vs long-tenure leavers (both with us 365+ days)
-# MAGIC SMS and payment activity in the 90 days, and app use in the 30 days, before the leaver's request (or a reference day for stayers, spread over the same weeks). Return-flow and dues pages are circular for leavers.
+# MAGIC SMS and payment activity in the 90 days before the leaver's request, and app use in the 30 days before it. Stayers get a reference day spread over the same weeks. App use is also shown for days 31-60 before, a month before the decision period, where the two groups look alike. Return-flow and dues pages are circular for leavers.
 
 # COMMAND ----------
 
@@ -520,6 +536,8 @@ print("\nNPS score in the look-back (latest answer):"); print(nps_mean.to_string
 #    families : events grouped by name (first matching rule wins; see APP_FAMILIES). 'return flow' and 'dues / payments' are
 #               CIRCULAR for leavers: those pages are how a customer leaves and settles, so they show the decision, not a cause
 #    shares   : % of customers with at least one event of the family / event in the look-back (reference day left out)
+#    check    : the same table for days APP_EARLY before the reference day. In days 31-60 stayers and leavers look the same,
+#               so the extra app use of leavers in the last 30 days is the decision period, not a trait of stayers
 # =============================================================================
 MOE_EVENTS, MOE_USERS = "furlenco_silver.moengage.moengage_events", "furlenco_silver.moengage.moengage_users"
 SYSTEM = ["Email Delivered", "SMS Sent", "Notification Received Android", "Notification Received iOS", "Email Bounced",
@@ -552,7 +570,8 @@ def family_of(event):
     return "other"
 
 
-app_from = d(pd.Timestamp(RECENT_FROM) - pd.Timedelta(days=APP_LOOKBACK_DAYS + 1))
+MOE_FIRST_FULL_DAY = pd.Timestamp("2026-07-01")      # MoEngage export starts 27-Jun-2026; first day counted in full here
+app_from = d(MOE_FIRST_FULL_DAY - pd.Timedelta(days=1))
 
 # ---- spark reads ----
 b_users = spark.createDataFrame(B[["user_id"]].astype("int64"))
@@ -566,33 +585,48 @@ app = (spark.table(MOE_EVENTS).select("moengage_user_id", "event", "event_timest
        .groupBy("user_id", "event", "day").agg(F.count("*").alias("n")).toPandas())
 
 # ---- pandas from here ----
-ap = app[~app["event"].isin(SYSTEM)].assign(day=lambda x: pd.to_datetime(x["day"])).merge(B[["user_id", "group", "ref_day"]], on="user_id")
-ap = ap[(ap["day"] < ap["ref_day"]) & (ap["day"] >= ap["ref_day"] - pd.Timedelta(days=APP_LOOKBACK_DAYS))]
-ap["family"] = ap["event"].map({e: family_of(e) for e in ap["event"].unique()})
-n_grp = B["group"].value_counts()
+ap0 = app[~app["event"].isin(SYSTEM)].assign(day=lambda x: pd.to_datetime(x["day"])).merge(B[["user_id", "group", "ref_day"]], on="user_id")
+ap0["off"] = (ap0["ref_day"] - ap0["day"]).dt.days                          # days before the reference day
+ap0["family"] = ap0["event"].map({e: family_of(e) for e in ap0["event"].unique()})
 has_moe = B["user_id"].isin(app["user_id"].unique())
-print(f"part B app: customers with any app event since {app_from}: {B[has_moe].groupby('group').size().to_dict()} of {n_grp.to_dict()}")
+print(f"part B app: customers with any app event since {app_from}: {B[has_moe].groupby('group').size().to_dict()} of "
+      f"{B['group'].value_counts().to_dict()}")
 
-# activity level: days active in the app, and share with no app activity at all in the look-back
-act_days = ap.groupby("user_id")["day"].nunique().reindex(B["user_id"]).fillna(0)
-ACT = (B.assign(app_days=act_days.to_numpy()).groupby("group")["app_days"]
-       .agg(no_app_activity=lambda s: round((s == 0).mean() * 100, 1), median_app_days="median", mean_app_days="mean").round(1))
-print(f"\napp activity in the {APP_LOOKBACK_DAYS} days before the reference day:"); print(ACT.to_string())
 
-share = lambda col: (ap.groupby([col, "group"])["user_id"].nunique().unstack(fill_value=0) / n_grp * 100).round(1)
-FAM = share("family").reindex(columns=["long-stayer", "long-tenure leaver"])
-FAM["stayer vs leaver (x)"] = (FAM["long-stayer"] / FAM["long-tenure leaver"]).round(2)
-print(f"\n% of customers using each app family in the {APP_LOOKBACK_DAYS} days before the reference day:")
-print(FAM.sort_values("stayer vs leaver (x)", ascending=False).to_string())
+def app_window(lo, hi):
+    """App use on days lo..hi before the reference day, for customers whose window starts on or after MOE_FIRST_FULL_DAY."""
+    b = B[B["ref_day"] - pd.Timedelta(days=hi) >= MOE_FIRST_FULL_DAY]
+    a = ap0[ap0["off"].between(lo, hi) & ap0["user_id"].isin(b["user_id"])]
+    n = b["group"].value_counts()
+    days = a.groupby("user_id")["day"].nunique().reindex(b["user_id"]).fillna(0)
+    act = (b.assign(app_days=days.to_numpy()).groupby("group")["app_days"]
+           .agg(customers="size", no_app_activity=lambda s: round((s == 0).mean() * 100, 1), median_app_days="median",
+                mean_app_days="mean").round(1))
+    share = lambda col: (a.groupby([col, "group"])["user_id"].nunique().unstack(fill_value=0) / n * 100).round(1)
+    fam = share("family").reindex(columns=["long-stayer", "long-tenure leaver"])
+    fam["stayer vs leaver (x)"] = (fam["long-stayer"] / fam["long-tenure leaver"]).round(2)
+    return a, n, act, fam, share
 
-# event screen: events used by at least 200 customers in either group
+
+LATE, EARLY = (1, APP_LOOKBACK_DAYS), APP_EARLY
+ap, n_grp, ACT, FAM, share = app_window(*LATE)
+_, _, ACT_EARLY, FAM_EARLY, _ = app_window(*EARLY)
+print(f"\napp activity, days {LATE[0]}-{LATE[1]} before the reference day (the decision period for leavers):"); print(ACT.to_string())
+print(f"\nCHECK: the same {EARLY[1] - EARLY[0] + 1} days a month EARLIER (days {EARLY[0]}-{EARLY[1]} before; reference days from "
+      f"{MOE_FIRST_FULL_DAY + pd.Timedelta(days=EARLY[1]):%d-%b}):"); print(ACT_EARLY.to_string())
+
+print(f"\n% of customers using each app family: days {LATE[0]}-{LATE[1]} before vs days {EARLY[0]}-{EARLY[1]} before")
+print(pd.concat({f"days {LATE[0]}-{LATE[1]}": FAM, f"days {EARLY[0]}-{EARLY[1]}": FAM_EARLY}, axis=1)
+      .sort_values((f"days {LATE[0]}-{LATE[1]}", "stayer vs leaver (x)"), ascending=False).to_string())
+
+# event screen (days 1-30): events used by at least 200 customers in either group
 EVS = share("event").reindex(columns=["long-stayer", "long-tenure leaver"])
 EVS = EVS[(EVS * n_grp.reindex(EVS.columns) / 100).max(axis=1) >= 200].copy()
 EVS["family"] = EVS.index.map(family_of)
 EVS["stayer vs leaver (x)"] = (EVS["long-stayer"] / EVS["long-tenure leaver"]).round(2)
 EVS = EVS.sort_values("stayer vs leaver (x)", ascending=False)
-print("\nevents most typical of LONG-STAYERS (higher share than leavers):"); print(EVS.head(20).to_string())
-print("\nevents most typical of LEAVERS (excluding the circular return flow):")
+print(f"\nevents most typical of LONG-STAYERS, days {LATE[0]}-{LATE[1]} (higher share than leavers):"); print(EVS.head(20).to_string())
+print(f"\nevents most typical of LEAVERS, days {LATE[0]}-{LATE[1]} (excluding the circular return flow):")
 print(EVS[~EVS["family"].str.contains("circular")].tail(20).iloc[::-1].to_string())
 
 # COMMAND ----------
@@ -606,7 +640,8 @@ print(EVS[~EVS["family"].str.contains("circular")].tail(20).iloc[::-1].to_string
 #  CHARTS: long-stayers vs the comparison group (run parts A and B first)
 #    1. first year (part A): % in a typical 60-day window, long-stayers vs year-1 churners who were still with us
 #    2. recent (part B): % in the 90 days before the reference day, long-stayers vs long-tenure leavers
-#    3. app (part B): % using each app family in the 30 days before the reference day
+#    3. app (part B): % using each app family in the 30 days before the reference day (decision period for leavers)
+#    4. app check: the same, days 31-60 before (a month earlier): the groups look alike there
 # =============================================================================
 import matplotlib.pyplot as plt
 
@@ -628,13 +663,16 @@ def pair_bars(ax, df, a, b, title, la, lb):
         ax.text(vb, i - 0.2, f" {vb:.1f}", va="center", fontsize=7, color=ORANGE)
 
 
-fig, axes = plt.subplots(1, 3, figsize=(22, 9))
+fig, axes = plt.subplots(2, 2, figsize=(22, 18))
+axes = axes.ravel()
 pair_bars(axes[0], PART_A, "long-stayer", "year-1 churner", "1. First year: % in a 60-day window",
-          "long-stayer", "year-1 churner (still with us that window)")
+          "long-stayer", f"year-1 churner (stayed {CHURNER_GAP_DAYS}+ days after that window)")
 pair_bars(axes[1], PART_B.drop(index=["NPS promoter (9-10), of answers", "NPS detractor (0-6), of answers"]),
           "long-stayer", "long-tenure leaver", f"2. Recent: % in the {OPS_LOOKBACK_DAYS} days before leaving / reference day",
           "long-stayer", "long-tenure leaver")
-pair_bars(axes[2], FAM, "long-stayer", "long-tenure leaver", f"3. App: % using each part of the app, {APP_LOOKBACK_DAYS} days before",
+pair_bars(axes[2], FAM, "long-stayer", "long-tenure leaver", f"3. App, days 1-{APP_LOOKBACK_DAYS} before (leavers deciding)",
+          "long-stayer", "long-tenure leaver")
+pair_bars(axes[3], FAM_EARLY, "long-stayer", "long-tenure leaver", f"4. App, days {APP_EARLY[0]}-{APP_EARLY[1]} before (a month earlier)",
           "long-stayer", "long-tenure leaver")
 plt.tight_layout()
 plt.show()

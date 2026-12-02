@@ -18,6 +18,9 @@ ACTIVITIES = pd.DataFrame([
     # activity                              kind         from
     ("ordered more items (upsell)",         "behaviour", "2024-01-01"),
     ("paid ahead for 3+ months",            "behaviour", "2024-01-01"),
+    ("paid ahead: 3 months",                "behaviour", "2024-01-01"),
+    ("paid ahead: 6 months",                "behaviour", "2024-01-01"),
+    ("paid ahead: 12 months",               "behaviour", "2024-01-01"),
     ("bought an item (buy-out)",            "behaviour", "2024-01-01"),
     ("upgraded / swapped an item",          "behaviour", "2026-02-04"),
     ("relocated with us",                   "behaviour", "2026-08-31"),
@@ -43,6 +46,8 @@ ev_parts = []
 add = lambda df, name: ev_parts.append(df.assign(day=pd.to_datetime(df["day"]), activity=name)[["user_id", "day", "activity"]])
 add(raw["upsell"], "ordered more items (upsell)")
 add(raw["long_renewal"], "paid ahead for 3+ months")
+for t in [3, 6, 12]:              # a 6- or 12-month prepay makes leaving soon almost impossible: read those as commitment, not a cause
+    add(raw["long_renewal"][raw["long_renewal"]["tenure_in_months"] == t], f"paid ahead: {t} months")
 add(raw["buyout"], "bought an item (buy-out)")
 add(raw["swap"], "upgraded / swapped an item")
 add(raw["relocation"], "relocated with us")
