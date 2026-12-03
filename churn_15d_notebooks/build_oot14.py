@@ -117,29 +117,43 @@ def boot_interval(p, yy, users, fn, n=N_BOOT):
     return pd.DataFrame(vals).quantile([0.05, 0.95])
 
 
-rows_ = []
-for m_name in MODELS:
-    pt = np.full(len(y_oot), np.nan); pt[te] = P_TEST[m_name]
-    for s_ in TEST_SCORING_DAYS:
-        mi, mt = tr & (sd_oot == s_), te & (sd_oot == s_)
-        if y_oot[mt].sum() < 5:
-            print(f"  scoring day {s_}: {int(y_oot[mt].sum())} test churners so far (fewer than 5), not judged yet")
-            continue
+CHECK_METRICS = ["PR-AUC", "ROC-AUC", "top 2% precision %", "top 10% precision %", "top 10% lift"]
+per_rows, chk_rows = [], []
+for s_ in TEST_SCORING_DAYS:
+    mi, mt = tr & (sd_oot == s_), te & (sd_oot == s_)
+    if y_oot[mt].sum() < 5:
+        print(f"  scoring day {s_}: {int(y_oot[mt].sum())} test churners so far (fewer than 5), not judged yet")
+        continue
+    pt_best = np.full(len(y_oot), np.nan); pt_best[te] = P_TEST[BEST_OOT]
+    for set_, p_, m_ in [("test", pt_best[mt], mt), ("in-time", OOF_IN[BEST_OOT][mi], mi)]:
+        per_rows.append({"set": set_, "scoring day": int(s_), "rows": int(m_.sum()), "churn %": 100 * y_oot[m_].mean(),
+                         **scores(p_, y_oot[m_], sd_oot[m_])})
+    for m_name in MODELS:
+        pt = np.full(len(y_oot), np.nan); pt[te] = P_TEST[m_name]
         it, ot = day_metrics(OOF_IN[m_name][mi], y_oot[mi]), day_metrics(pt[mt], y_oot[mt])
         ci = boot_interval(pt[mt], y_oot[mt], uid_oot[mt], day_metrics)
-        for k_ in ["PR-AUC", "ROC-AUC", "top 10% lift", "top 10% precision %", "top 2% precision %"]:
-            rows_.append({"model": m_name, "scoring day": int(s_), "metric": k_, "test rows": int(mt.sum()), "test churners": int(y_oot[mt].sum()),
-                          "churn % in-time": round(100 * y_oot[mi].mean(), 2), "churn % test": round(100 * y_oot[mt].mean(), 2),
-                          "in-time (train months)": round(it[k_], 3), "test": round(ot[k_], 3),
-                          "test 90% interval": f"{ci[k_].iloc[0]:.3f} - {ci[k_].iloc[1]:.3f}",
-                          "holds": "yes" if ci[k_].iloc[0] <= it[k_] <= ci[k_].iloc[1] else ("test HIGHER" if it[k_] < ci[k_].iloc[0] else "test LOWER")})
-OOT_DAYS = pd.DataFrame(rows_)
-print(f"\nPER SCORING DAY, best model ({BEST_OOT}): in-time vs out-of-time")
-display(OOT_DAYS[OOT_DAYS["model"] == BEST_OOT].drop(columns="model"))
+        row_ = {"model": m_name, "scoring day": int(s_), "test rows": int(mt.sum()), "test churners": int(y_oot[mt].sum()),
+                "churn % in-time": round(100 * y_oot[mi].mean(), 2), "churn % test": round(100 * y_oot[mt].mean(), 2)}
+        for k_ in CHECK_METRICS:
+            lo_, hi_ = ci[k_].iloc[0], ci[k_].iloc[1]
+            row_ |= {f"{k_} in-time": round(it[k_], 3), f"{k_} test": round(ot[k_], 3), f"{k_} test 90% low": round(lo_, 3),
+                     f"{k_} test 90% high": round(hi_, 3),
+                     f"{k_} holds": "yes" if lo_ <= it[k_] <= hi_ else ("test HIGHER" if it[k_] < lo_ else "test LOWER")}
+        chk_rows.append(row_)
+PER_DAY = pd.DataFrame(per_rows)
+PER_DAY_TEST = PER_DAY[PER_DAY["set"] == "test"].drop(columns="set").set_index("scoring day")       # same columns as churn_15d_model
+PER_DAY_INTIME = PER_DAY[PER_DAY["set"] == "in-time"].drop(columns="set").set_index("scoring day")
+OOT_CHECK = pd.DataFrame(chk_rows)
+print(f"\nTEST MONTHS by scoring day ({BEST_OOT}), every metric (same layout as churn_15d_model's per-day table):")
+print(PER_DAY_TEST.round(3).to_string())
+print(f"\nTRAINING MONTHS (in-time, 4-fold) by scoring day ({BEST_OOT}), same layout:")
+print(PER_DAY_INTIME.round(3).to_string())
+print(f"\nCHECK per scoring day ({BEST_OOT}): in-time value vs the test's 90% interval, one column per metric")
+display(OOT_CHECK[OOT_CHECK["model"] == BEST_OOT].drop(columns="model"))
 for m_name in MODELS:
-    d_ = OOT_DAYS[OOT_DAYS["model"] == m_name]
-    print(f"{m_name}: holds on {int((d_['holds'] == 'yes').sum())} of {len(d_)} day x metric checks; "
-          f"test lower on {int((d_['holds'] == 'test LOWER').sum())}, test higher on {int((d_['holds'] == 'test HIGHER').sum())}")
+    h_ = OOT_CHECK.loc[OOT_CHECK["model"] == m_name, [f"{k_} holds" for k_ in CHECK_METRICS]].to_numpy().ravel()
+    print(f"{m_name}: holds on {int((h_ == 'yes').sum())} of {len(h_)} day x metric checks; "
+          f"test lower on {int((h_ == 'test LOWER').sum())}, test higher on {int((h_ == 'test HIGHER').sum())}")
 
 # ---- pooled over the test scoring days: all 13 metrics; in-time rows resampled to the test's mix of scoring days ----
 share = pd.Series(sd_oot[te]).value_counts(normalize=True)
@@ -148,14 +162,15 @@ pool_idx = np.concatenate([rng_.choice(np.where(tr & (sd_oot == s_))[0], int(rou
                            for s_ in share.index if (tr & (sd_oot == s_)).any()])
 rows_ = []
 for m_name in MODELS:
-    rows_.append({"model": m_name, "rows": "in-time (train months, test's day mix)", **scores(OOF_IN[m_name][pool_idx], y_oot[pool_idx], sd_oot[pool_idx])})
-    rows_.append({"model": m_name, "rows": "OUT-OF-TIME (test months)", **scores(P_TEST[m_name], y_oot[te], sd_oot[te])})
+    rows_.append({"score": "out-of-time (test months)", "role": "current", "model": m_name, **scores(P_TEST[m_name], y_oot[te], sd_oot[te])})
+    rows_.append({"score": "in-time (train months, test's day mix)", "role": "current", "model": m_name,
+                  **scores(OOF_IN[m_name][pool_idx], y_oot[pool_idx], sd_oot[pool_idx])})
 rule_ = (fin["return_deepest_step"] * 1000 - fin["return_days_since_deepest"].clip(upper=999)).to_numpy(float)[te]
-for label_, p_ in [("benchmark: random", rng_.random(te.sum())), ("benchmark: simple rule", rule_)]:
-    rows_.append({"model": "no model", "rows": label_, **scores(p_, y_oot[te], sd_oot[te])})
-ALL_SCORES_OOT = pd.DataFrame(rows_).set_index(["model", "rows"])[METRICS]
-TEST_SCORES = ALL_SCORES_OOT.loc[(BEST_OOT, "OUT-OF-TIME (test months)")]
-INTIME_SCORES = ALL_SCORES_OOT.loc[(BEST_OOT, "in-time (train months, test's day mix)")]
+for role_, p_ in [("random", rng_.random(te.sum())), ("simple rule", rule_)]:
+    rows_.append({"score": "out-of-time (test months)", "role": role_, "model": "no model", **scores(p_, y_oot[te], sd_oot[te])})
+ALL_SCORES_OOT = pd.DataFrame(rows_).set_index(["score", "role", "model"])[METRICS]      # same layout as churn_15d_model's all_scores
+TEST_SCORES = ALL_SCORES_OOT.loc[("out-of-time (test months)", "current", BEST_OOT)]
+INTIME_SCORES = ALL_SCORES_OOT.loc[("in-time (train months, test's day mix)", "current", BEST_OOT)]
 print(f"\nPOOLED over scoring days {TEST_SCORING_DAYS} (all metrics; riskiest x% = one cutoff over all rows):")
 display(ALL_SCORES_OOT.round(3).reset_index())
 ci_ = boot_interval(P_TEST[BEST_OOT], y_oot[te], uid_oot[te],
@@ -190,7 +205,10 @@ MLF = r'''
 #      7_precision_top5  8_recall_top5  9_accuracy_top5  10_precision_top2  11_recall_top2  12_precision_top1  13_recall_top1
 #    intime_<same name> = the training months on the same scoring days (4-fold, resampled to the test's mix of days)
 #    gap_pr_auc / gap_precision_top2 = test minus in-time (negative = weaker on later joiners)
-#    attached: coverage.csv, per_scoring_day.csv, all_scores.csv, calibration.csv, call_lists.csv, sanity_checks.csv
+#    attached (same layout as churn_15d_model: one column per metric):
+#      per_scoring_day.csv (test months by scoring day), per_scoring_day_intime.csv (training months, same days),
+#      all_scores.csv (score / role / model / every metric), per_day_check.csv (in-time vs the test's 90% interval),
+#      coverage.csv, calibration.csv, call_lists.csv, sanity_checks.csv
 #    logged only when LOG_RUN is True and no sanity check failed
 # =============================================================================
 HEADLINE = {"1_pr_auc": "PR-AUC", "2_roc_auc": "ROC-AUC", "3_within_day_pr_auc": "within-day PR-AUC",
@@ -220,7 +238,9 @@ else:
                                 "gap_precision_top2": float(TEST_SCORES["top 2% precision %"] - INTIME_SCORES["top 2% precision %"]),
                                 "test_churn_pct": float(100 * y_oot[te].mean())})
             mlflow.log_text(COVERAGE["rows"].to_csv(), "coverage.csv")
-            mlflow.log_text(OOT_DAYS.to_csv(index=False), "per_scoring_day.csv")
+            mlflow.log_text(PER_DAY_TEST.round(5).to_csv(), "per_scoring_day.csv")
+            mlflow.log_text(PER_DAY_INTIME.round(5).to_csv(), "per_scoring_day_intime.csv")
+            mlflow.log_text(OOT_CHECK.to_csv(index=False), "per_day_check.csv")
             mlflow.log_text(ALL_SCORES_OOT.round(5).reset_index().to_csv(index=False), "all_scores.csv")
             mlflow.log_text(OOT_CALIBRATION.to_csv(), "calibration.csv")
             mlflow.log_text(OOT_LISTS.to_csv(index=False), "call_lists.csv")
@@ -234,14 +254,13 @@ CHART = r'''
 #  CHART: in-time vs out-of-time per scoring day (best model), with the test's 90% interval
 # =============================================================================
 import matplotlib.pyplot as plt
-d_ = OOT_DAYS[OOT_DAYS["model"] == BEST_OOT]
+d_ = OOT_CHECK[OOT_CHECK["model"] == BEST_OOT]
 panels_ = ["PR-AUC", "ROC-AUC", "top 2% precision %", "top 10% lift"]
 fig, axes = plt.subplots(1, len(panels_), figsize=(20, 4), facecolor="#fcfcfb")
 for ax, k_ in zip(axes, panels_):
-    m_ = d_[d_["metric"] == k_]
-    lo = m_["test 90% interval"].str.split(" - ").str[0].astype(float); hi = m_["test 90% interval"].str.split(" - ").str[1].astype(float)
-    ax.plot(m_["scoring day"], m_["in-time (train months)"], marker="o", color="#86b6ef", label="in-time (training months, 4-fold)")
-    ax.errorbar(m_["scoring day"], m_["test"], yerr=[m_["test"] - lo, hi - m_["test"]], marker="o", color="#eb6834", capsize=3,
+    lo, hi, tv = d_[f"{k_} test 90% low"], d_[f"{k_} test 90% high"], d_[f"{k_} test"]
+    ax.plot(d_["scoring day"], d_[f"{k_} in-time"], marker="o", color="#86b6ef", label="in-time (training months, 4-fold)")
+    ax.errorbar(d_["scoring day"], tv, yerr=[tv - lo, hi - tv], marker="o", color="#eb6834", capsize=3,
                 label="out-of-time (test months), 90% interval")
     ax.set_title(k_, loc="left", fontsize=10); ax.set_xlabel("scoring day"); ax.set_xticks(TEST_SCORING_DAYS); ax.set_facecolor("#fcfcfb")
     for side in ["top", "right"]:
