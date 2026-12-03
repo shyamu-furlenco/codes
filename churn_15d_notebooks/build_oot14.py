@@ -14,7 +14,7 @@ def code(s):
 README = """
 # churn_15d_oot_test: does the model hold on later joiners? (out-of-time test)
 **Question:** the current model, trained on **July + August** joiners, does it keep its precision, recall and PR-AUC on
-**September and October** joiners, who played no part in building it? Tested on the first weekly scores (`TEST_SCORING_DAYS`,
+**September** joiners, who played no part in building it? Tested on the first weekly scores (`TEST_SCORING_DAYS`,
 days 14, 21, 28, 35 after joining).
 
 **Built from `churn_15d_model` v14 on 03-Dec-2026** (same data, eligibility, label, features and model settings, copied). If the
@@ -28,7 +28,8 @@ numbers (July + August, same scoring days, 4-fold) are logged as `intime_...`, s
 
 **How to read it:**
 * A row counts only once its answer is final (30 days after its 15-day window). The coverage table shows how many final
-  rows each test month has per scoring day; October fills in through January, so re-run as data grows.
+  rows each month has per scoring day. October joiners are not tested yet: their first-35-day rows become final through
+  January; then add "2026-10" to TEST_MONTHS (or test it on its own).
 * Early scoring days have the lowest churn (about 1-1.5%), so precision here is lower than the main model's (which also scores
   days 49-84). Compare the test with the **in-time numbers on the same days**, not with `churn_15d_model`'s headline.
 * Every test number per scoring day has a **90% interval** (bootstrap over test customers). "Holds" = the in-time value lies inside it.
@@ -37,11 +38,11 @@ settings = one("#  1. SETTINGS")
 edit(settings, 'VERSION = "v14"\nCHANGE = ("+ account actions block (renewal commitment, bundle break, buy-out pricing, autopay switched off: 8 features); "\n'
                '          "metrics now also show precision / recall for the riskiest 1% and 2%")',
      'VERSION = "v14"                                      # the churn_15d_model version whose code this notebook copies\n'
-     'CHANGE = "Out-of-time test: train July + August joiners, test September + October joiners on scoring days 14-35"')
+     'CHANGE = "Out-of-time test: train July + August joiners, test September joiners on scoring days 14-35"')
 edit(settings, 'ACQ_FROM, ACQ_TO = "2026-07-01", "2026-08-31"          # July + August joiners since v13 (MoEngage data from 27-Jun-2026)',
      'ACQ_FROM, ACQ_TO = "2026-07-01", "2026-10-31"          # every month used below (the feature table is built once for all)\n'
      'TRAIN_MONTHS = ["2026-07", "2026-08"]                # joining months the model is trained on (all scoring days, as churn_15d_model)\n'
-     'TEST_MONTHS = ["2026-09", "2026-10"]                 # later joining months it is tested on (never used for training)\n'
+     'TEST_MONTHS = ["2026-09"]                            # later joining month(s) it is tested on (never used for training)\n'
      'TEST_SCORING_DAYS = [14, 21, 28, 35]                 # scoring days measured on the test months (first 4 weekly scores)\n'
      'N_BOOT = 200                                         # bootstrap resamples for the 90% intervals')
 edit(settings, 'MLFLOW_EXPERIMENT = "/Users/shyamu.yadav@furlenco.com/churn modeling/churn_15d/churn_15d_experiment"',
