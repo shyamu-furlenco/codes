@@ -1,45 +1,47 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # churn_15d_oot_test: does the model hold on later joiners? (out-of-time test)
-# MAGIC **Question:** a model trained on **July + August** joiners, does it keep its precision, recall, PR-AUC and lift on
-# MAGIC **September and October** joiners, who played no part in building it?
+# MAGIC **Question:** the current model, trained on **July + August** joiners, does it keep its precision, recall and PR-AUC on
+# MAGIC **September and October** joiners, who played no part in building it? Tested on the first weekly scores (`TEST_SCORING_DAYS`,
+# MAGIC days 14, 21, 28, 35 after joining).
 # MAGIC
-# MAGIC **Built from `churn_15d_model` v13 on 03-Dec-2026** (same data, eligibility, label and feature code, copied). This is a
-# MAGIC snapshot: if the model's features or settings change, regenerate this notebook. It never logs to MLflow and does not change
-# MAGIC the main notebooks.
+# MAGIC **Built from `churn_15d_model` v14 on 03-Dec-2026** (same data, eligibility, label, features and model settings, copied). If the
+# MAGIC model's features or settings change, regenerate this notebook. It never changes the main notebooks.
 # MAGIC
-# MAGIC **How to use:** Run all. Only the Settings cell is meant to be edited (training and test months).
+# MAGIC **How to use:** Run all. Only the Settings cell is meant to be edited (training / test months, test scoring days).
+# MAGIC
+# MAGIC **Scores are tracked in MLflow** (`churn_15d_oot_experiment` in this folder), one run per run of this notebook, with the
+# MAGIC **same metric names as `churn_15d_model`** (1_pr_auc .. 13_recall_top1), measured on the **test months**. The matching in-time
+# MAGIC numbers (July + August, same scoring days, 4-fold) are logged as `intime_...`, so each run shows both. The last cell lists every run.
 # MAGIC
 # MAGIC **How to read it:**
-# MAGIC * A row counts only once its answer is final (30 days after its 15-day window). Today the test months have final rows
-# MAGIC   mainly on the **early scoring days (14-42)**, where churn is lowest, so precision is naturally lower there. The coverage table
-# MAGIC   shows which days exist; re-run as data grows (most September days by late December, October by January).
-# MAGIC * So every comparison is **per scoring day** against the same days of the training months (4-fold, as `churn_15d_model`
-# MAGIC   reports), or pooled with the training rows reweighted to the test's mix of days. **Lift** = precision / that day's churn rate.
-# MAGIC * Every test number has a **90% interval** (bootstrap over test customers). "Holds" = the in-time value lies inside it.
-# MAGIC * The model is trained on every final July + August row, so some of its labels were learned after early September scoring
-# MAGIC   dates, just as the live model works. The strict frozen-snapshot version is the out-of-time cell in `churn_15d_checks`.
+# MAGIC * A row counts only once its answer is final (30 days after its 15-day window). The coverage table shows how many final
+# MAGIC   rows each test month has per scoring day; October fills in through January, so re-run as data grows.
+# MAGIC * Early scoring days have the lowest churn (about 1-1.5%), so precision here is lower than the main model's (which also scores
+# MAGIC   days 49-84). Compare the test with the **in-time numbers on the same days**, not with `churn_15d_model`'s headline.
+# MAGIC * Every test number per scoring day has a **90% interval** (bootstrap over test customers). "Holds" = the in-time value lies inside it.
 
 # COMMAND ----------
 
 # =============================================================================
 #  1. SETTINGS: the only cell you normally edit
 # =============================================================================
-VERSION = "oot-test (code of v13)"
-CHANGE = "Out-of-time test: train July + August joiners, test September + October joiners"
+VERSION = "v14"                                      # the churn_15d_model version whose code this notebook copies
+CHANGE = "Out-of-time test: train July + August joiners, test September + October joiners on scoring days 14-35"
 
 # cohort: customers whose first rental item was delivered or activated in these dates
 ACQ_FROM, ACQ_TO = "2026-07-01", "2026-10-31"          # every month used below (the feature table is built once for all)
-TRAIN_MONTHS = ["2026-07", "2026-08"]                # joining months the model is trained on
+TRAIN_MONTHS = ["2026-07", "2026-08"]                # joining months the model is trained on (all scoring days, as churn_15d_model)
 TEST_MONTHS = ["2026-09", "2026-10"]                 # later joining months it is tested on (never used for training)
+TEST_SCORING_DAYS = [14, 21, 28, 35]                 # scoring days measured on the test months (first 4 weekly scores)
 N_BOOT = 200                                         # bootstrap resamples for the 90% intervals
 
 # feature blocks the CURRENT model uses. Every block is always built; leave one out here to drop it from the model
-ALL_BLOCK_NAMES = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour"]
-CURRENT_BLOCKS = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour"]
+ALL_BLOCK_NAMES = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour", "account actions"]
+CURRENT_BLOCKS = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour", "account actions"]
 # the version the current model is compared with (no-harm check: the current model must be equal or better on every metric)
-REFERENCE_NAME = "v7.1"
-REFERENCE_BLOCKS = ["service requests", "days since joining", "checkout facts", "upsell orders"]
+REFERENCE_NAME = "v13"
+REFERENCE_BLOCKS = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour"]
 
 # label rules
 WINDOW = 15                     # churn request on days S .. S+14 after the scoring day S
@@ -47,9 +49,11 @@ LABEL_BUFFER_DAYS = 30          # a label counts only 30 days after its window (
 SCORING_DAYS = list(range(14, 85, 7))  # days after joining on which every customer is scored: 14, 21, ... 84 (up to v10.1: 15, 30, 45, 60, 75)
 
 # where each run is logged
-MLFLOW_EXPERIMENT = "/Users/shyamu.yadav@furlenco.com/churn modeling/churn_15d/churn_15d_experiment"
-LOG_RUN = False                                # this notebook never logs to MLflow
+MLFLOW_EXPERIMENT = "/Users/shyamu.yadav@furlenco.com/churn modeling/churn_15d/churn_15d_oot_experiment"   # separate from the main model
+LOG_RUN = True                                 # every run is logged to MLflow (only when no sanity check failed)
 
+assert set(TEST_SCORING_DAYS) <= set(SCORING_DAYS), "TEST_SCORING_DAYS must be scoring days"
+assert not set(TRAIN_MONTHS) & set(TEST_MONTHS), "training and test months overlap"
 assert set(CURRENT_BLOCKS) <= set(ALL_BLOCK_NAMES) and set(REFERENCE_BLOCKS) <= set(ALL_BLOCK_NAMES), "unknown block name"
 print(f"settings: {VERSION} | cohort {ACQ_FROM}..{ACQ_TO} | current blocks: {', '.join(CURRENT_BLOCKS) or 'none'} | "
       f"compared with {REFERENCE_NAME} | scoring days {SCORING_DAYS} | window {WINDOW} days | label wait {LABEL_BUFFER_DAYS} days | log to MLflow: {LOG_RUN}")
@@ -69,6 +73,7 @@ print(f"settings: {VERSION} | cohort {ACQ_FROM}..{ACQ_TO} | current blocks: {', 
 # MAGIC | Days since joining | the scoring day itself (lock-ins end about day 91) |
 # MAGIC | Checkout facts, upsell orders | what was bought at joining, and live orders placed after joining |
 # MAGIC | App behaviour | autopay / renewal pages, tenure extension, shopping |
+# MAGIC | Account actions | renewal commitment, bundle break, buy-out pricing, autopay switched off (v14) |
 # MAGIC | Eligibility | who is scored on each day (still holds an item that is not under a placed return request) |
 # MAGIC | Feature table | one row per customer per scoring day: features, label, and whether the label is final |
 # MAGIC | Model helpers | the scoring functions used by the sanity checks, the results and `churn_15d_checks` |
@@ -521,6 +526,74 @@ print(f"block '{APP_BLOCK}' registered: {APP_FEATURES}")
 # COMMAND ----------
 
 # =============================================================================
+#  OPTIONAL BLOCK: ACCOUNT ACTIONS   added 02-Dec-2026, version v14
+#  TO DROP IT FROM THE MODEL: remove "account actions" from CURRENT_BLOCKS in the Settings cell.
+#
+#    source  : MoEngage events of the cohort (same table, IST-day and export-day rules as the app-behaviour cell)
+#    families and features (each: events on days 0..S-1, and days from the last one to S, 999 = never):
+#      renewal_commit   Renewal Tenure Selected, Products Selected for Renewal, Renewal Summary Page Opened
+#      bundle_break     bundle_break_sheet_shown, bundle_break_confirmed, bundle_break_abandoned
+#      buyout_pricing   TTO Product Selection Loaded, TTO Product Selected, TTO Offers and Discounts Page Opened,
+#                       TTO Offers and Discounts Applied, TTO Proceed to Checkout
+#      autopay_off      ACM End Mandate status screen loaded, Autopay Renewals KM bottom sheet - Switch to manual payments
+#    why     : they separate customers who are in the return flow but are renewing, buying out or splitting a bundle (a partial
+#              return, so no 15-day churn) from those who are really leaving (autopay switched off, no renewal activity).
+#              Strict test 02-Dec-2026 (July + August joiners, data to 30-Nov, 12 folds, judged on precision of the riskiest 2%,
+#              one cutoff): gradient boosting 31.6% -> 32.3% (11 / 12 folds), logistic regression 30.2% -> 31.3% (12 / 12),
+#              PR-AUC 0.2005 -> 0.2073, out-of-time (train July, test August) 24.0% -> 25.3%.
+#              Tested and NOT added on their own (no gain): FAQ / dispute pages, renewal offers, refunds list, autopay pitch
+#              accepted, plan merge (CTD), care add-on (VAS) pages
+# =============================================================================
+ACC_BLOCK = "account actions"
+ACC_FAMILIES = {
+    "renewal_commit": ["Renewal Tenure Selected", "Products Selected for Renewal", "Renewal Summary Page Opened"],
+    "bundle_break": ["bundle_break_sheet_shown", "bundle_break_confirmed", "bundle_break_abandoned"],
+    "buyout_pricing": ["TTO Product Selection Loaded", "TTO Product Selected", "TTO Offers and Discounts Page Opened",
+                       "TTO Offers and Discounts Applied", "TTO Proceed to Checkout"],
+    "autopay_off": ["ACM End Mandate status screen loaded", "Autopay Renewals KM bottom sheet - Switch to manual payments"]}
+ACC_FEATURES = [f"{fam}_{col}" for fam in ACC_FAMILIES for col in ["events", "days_since_last"]]
+
+ACC_FAMILY_OF = {e_: fam for fam, evs in ACC_FAMILIES.items() for e_ in evs}
+acc_daily = (spark.table(MOE_EVENTS)
+             .select("moengage_user_id", "event", "event_timestamp", "export_day")
+             .filter(F.col("event").isin(list(ACC_FAMILY_OF))
+                     & (F.col("export_day") >= d(pd.Timestamp(ACQ_FROM) - pd.Timedelta(days=1)))
+                     & (F.col("export_day") <= d(DATA_END + pd.Timedelta(days=3))))
+             .join(moe_users, "moengage_user_id")
+             .withColumn("day", F.to_date(F.from_utc_timestamp("event_timestamp", "Asia/Kolkata")))
+             .groupBy("user_id", "event", "day", "export_day").agg(F.count("*").alias("events"))
+             .toPandas())
+
+# ---- pandas from here: days 0-90 after joining, customers with a MoEngage id ----
+acd = acc_daily.assign(day=pd.to_datetime(acc_daily["day"])).merge(k[["user_id", "acquired"]], on="user_id")
+acd["day_n"] = (acd["day"] - acd["acquired"]).dt.days
+acd["avail_n"] = (pd.to_datetime(acd["export_day"]) - acd["acquired"]).dt.days
+acd = acd[acd["day_n"].between(0, CHURN_DAYS) & (acd["day"] <= DATA_END) & acd["user_id"].isin(seen["user_id"])]
+ACC_DAILY = (acd.assign(family=acd["event"].map(ACC_FAMILY_OF))
+             .groupby(["user_id", "family", "day_n", "avail_n"], as_index=False)["events"].sum())
+print(f"account actions: {len(ACC_DAILY):,} customer-family-days; customers per family: "
+      + ", ".join(f"{f_} {n:,}" for f_, n in ACC_DAILY.groupby("family")["user_id"].nunique().items()))
+
+def build_account_actions(keys):
+    """Per (user_id, S): events of each family on days 0..S-1 (exported before S), and days from the last one to S (999 = never)."""
+    x = ACC_DAILY.merge(keys, on="user_id")
+    x = x[(x["day_n"] < x["S"]) & (x["avail_n"] < x["S"])]
+    g = x.groupby(["user_id", "S", "family"])
+    out = pd.concat({"events": g["events"].sum(), "days_since_last": (x["S"] - x["day_n"]).groupby(
+        [x["user_id"], x["S"], x["family"]]).min()}, axis=1).unstack("family")
+    out.columns = [f"{fam}_{col}" for col, fam in out.columns]
+    out = out.reindex(index=pd.MultiIndex.from_frame(keys[["user_id", "S"]]), columns=ACC_FEATURES)
+    for c_ in ACC_FEATURES:
+        out[c_] = out[c_].fillna(NEVER if c_.endswith("days_since_last") else 0)
+    return out.astype(int)
+
+OPTIONAL_BLOCKS[ACC_BLOCK] = {"features": ACC_FEATURES, "build": build_account_actions}
+print(f"block '{ACC_BLOCK}' registered: {ACC_FEATURES}")
+
+
+# COMMAND ----------
+
+# =============================================================================
 #  ELIGIBILITY AS OF THE SCORING DAY (v9, rebuilt in v10): who gets a row on day S (run the setup cell first)
 #    held item  : a rental item delivered or activated before S, and NOT out of the customer's hands on day S. An item is out
 #                 when its last exit-related state change before S is an exit: PICKED_UP, SWAPPED, PURCHASED (rent-to-purchase),
@@ -738,7 +811,7 @@ print(f"churners counted across all windows: {int(FEATURE_TABLE['churn_next15'].
 # =============================================================================
 #  MODEL HELPERS (used by the sanity checks, the results and churn_15d_checks)
 #    prep        : "days since" capped at 120, everything log-scaled (log(1 + x))
-#    top_k       : flag the riskiest frac of rows: precision, recall, lift, accuracy
+#    top_k       : flag the riskiest frac of rows (one cutoff over all scoring days): precision, recall, lift, accuracy
 #    within_day  : PR-AUC inside each scoring day, averaged (the calendar cannot raise it)
 #    scores      : every tracked metric for one set of scores
 # =============================================================================
@@ -781,13 +854,14 @@ MODELS = {"logistic regression": lambda: make_pipeline(StandardScaler(), Logisti
 
 
 METRICS = ["PR-AUC", "within-day PR-AUC", "ROC-AUC", "top 5% precision %", "top 5% recall %", "top 5% accuracy %",
-           "top 10% precision %", "top 10% recall %", "top 10% accuracy %"]
+           "top 10% precision %", "top 10% recall %", "top 10% accuracy %",
+           "top 1% precision %", "top 1% recall %", "top 2% precision %", "top 2% recall %"]   # 1% / 2%: v14 (precision focus)
 
 
 def scores(p, yt, days):
     """Every tracked metric for scores p on labels yt (days = scoring day of each row)."""
     out = {"PR-AUC": average_precision_score(yt, p), "within-day PR-AUC": within_day(p, yt, days), "ROC-AUC": roc_auc_score(yt, p)}
-    for frac in (0.05, 0.10):
+    for frac in (0.01, 0.02, 0.05, 0.10):
         prec, rec, _, acc = top_k(p, yt, frac)
         out |= {f"top {frac:.0%} precision %": 100 * prec, f"top {frac:.0%} recall %": 100 * rec,
                 f"top {frac:.0%} accuracy %": 100 * acc}
@@ -905,30 +979,36 @@ else:
 
 # MAGIC %md
 # MAGIC ## 4. Out-of-time test
-# MAGIC Coverage (final rows per joining month and scoring day), then the per-day comparison, the pooled comparison on the test's mix of
-# MAGIC days, benchmarks, calibration and call-list sizes. Read **lift, ROC-AUC and PR-AUC per scoring day** first; pooled precision on
-# MAGIC mostly early days is low by construction.
+# MAGIC Coverage (final rows per joining month and scoring day), the comparison per scoring day, then all metrics pooled over the test's
+# MAGIC scoring days (in-time rows resampled to the test's mix of days), benchmarks, calibration and call-list sizes. The MLflow cell logs
+# MAGIC the pooled test metrics; the chart shows each scoring day.
 
 # COMMAND ----------
 
 # =============================================================================
-#  4. OUT-OF-TIME TEST: train on TRAIN_MONTHS joiners, test on TEST_MONTHS joiners (final rows only)
-#    model     : the current features (CURRENT_BLOCKS) and settings (MODELS), exactly as churn_15d_model
-#    in-time   : 4-fold out-of-fold scores on the training months (what churn_15d_model reports), per scoring day
-#    out-of-time: trained on ALL final training rows, scored on the test months' final rows
-#    best model: chosen on the training months only (in-time PR-AUC), never on the test
+#  4. OUT-OF-TIME TEST: train on TRAIN_MONTHS joiners, test on TEST_MONTHS joiners on TEST_SCORING_DAYS (final rows only)
+#    model      : the current features (CURRENT_BLOCKS) and model settings (MODELS), exactly as churn_15d_model
+#    training   : ALL final rows of the training months (every scoring day 14-84, as the live model)
+#    in-time    : 4-fold out-of-fold scores of the training months (what churn_15d_model reports), on the same scoring days
+#    test       : the model trained on all training rows scores the test months' final rows on TEST_SCORING_DAYS
+#    best model : chosen on the training months only (in-time PR-AUC), never on the test
+#    metrics    : the 13 metrics of churn_15d_model (riskiest 1 / 2 / 5 / 10% = one cutoff over all test rows)
 #    90% interval: N_BOOT bootstrap resamples of test customers; "holds" = the in-time value is inside the interval
 # =============================================================================
 rng_ = np.random.default_rng(SEED)
 fin = FEATURE_TABLE[FEATURE_TABLE["label_final"]].reset_index(drop=True)
 month = fin["acquired"].dt.strftime("%Y-%m").to_numpy()
-tr, te = np.isin(month, TRAIN_MONTHS), np.isin(month, TEST_MONTHS)
+sd_oot = fin["scoring_day"].to_numpy()
+on_days = np.isin(sd_oot, TEST_SCORING_DAYS)
+tr = np.isin(month, TRAIN_MONTHS)
+te = np.isin(month, TEST_MONTHS) & on_days
 COLS_OOT = FEATURES + DEPTH_FEATURES + [c_ for b in CURRENT_BLOCKS for c_ in OPTIONAL_FEATURES[b]]
-X_oot = prep(fin, COLS_OOT); y_oot = fin["churn_next15"].to_numpy(); sd_oot = fin["scoring_day"].to_numpy(); uid_oot = fin["user_id"].to_numpy()
+X_oot = prep(fin, COLS_OOT); y_oot = fin["churn_next15"].to_numpy(); uid_oot = fin["user_id"].to_numpy()
 
 COVERAGE = (fin.assign(month=month).groupby(["month", "scoring_day"])["churn_next15"].agg(rows="size", churners="sum")
             .unstack("scoring_day").fillna(0).astype(int))
-print(f"data to {DATA_END:%d-%b-%Y}. Final rows per joining month (rows / churners) and scoring day:")
+print(f"data to {DATA_END:%d-%b-%Y}. Final rows per joining month (rows / churners) and scoring day; "
+      f"test uses {', '.join(TEST_MONTHS)} on days {TEST_SCORING_DAYS}:")
 print(COVERAGE["rows"].astype(str).add(" / ").add(COVERAGE["churners"].astype(str)).to_string())
 assert tr.any() and te.any(), "no final rows in the training or test months yet"
 
@@ -940,84 +1020,78 @@ for m_name, make in MODELS.items():
         OOF_IN[m_name][b_] = make().fit(X_oot[a_], y_oot[a_]).predict_proba(X_oot[b_])[:, 1]
 BEST_OOT = max(MODELS, key=lambda m_: average_precision_score(y_oot[tr], OOF_IN[m_][tr]))
 P_TEST = {m_name: make().fit(X_oot[tr], y_oot[tr]).predict_proba(X_oot[te])[:, 1] for m_name, make in MODELS.items()}
-print(f"\ntraining rows {tr.sum():,} ({int(y_oot[tr].sum()):,} churners); test rows {te.sum():,} ({int(y_oot[te].sum()):,} churners); "
-      f"best model (chosen on the training months) = {BEST_OOT}")
+print(f"\ntraining rows {tr.sum():,} ({int(y_oot[tr].sum()):,} churners, all scoring days); test rows {te.sum():,} "
+      f"({int(y_oot[te].sum()):,} churners, {100 * y_oot[te].mean():.2f}%); best model (chosen on the training months) = {BEST_OOT}")
 
 
 def day_metrics(p, yy):
-    """PR-AUC, ROC-AUC and the riskiest-10% precision / recall / lift for one set of scores."""
+    """PR-AUC, ROC-AUC, riskiest-2% precision and riskiest-10% precision / recall / lift for one set of scores."""
+    keys_ = ["PR-AUC", "ROC-AUC", "top 2% precision %", "top 10% precision %", "top 10% recall %", "top 10% lift"]
     if yy.sum() == 0 or yy.sum() == len(yy):
-        return {"PR-AUC": np.nan, "ROC-AUC": np.nan, "top 10% precision %": np.nan, "top 10% recall %": np.nan, "top 10% lift": np.nan}
+        return dict.fromkeys(keys_, np.nan)
     prec, rec, lift, _ = top_k(p, yy, 0.10)
-    return {"PR-AUC": average_precision_score(yy, p), "ROC-AUC": roc_auc_score(yy, p), "top 10% precision %": 100 * prec,
-            "top 10% recall %": 100 * rec, "top 10% lift": lift}
+    return {"PR-AUC": average_precision_score(yy, p), "ROC-AUC": roc_auc_score(yy, p), "top 2% precision %": 100 * top_k(p, yy, 0.02)[0],
+            "top 10% precision %": 100 * prec, "top 10% recall %": 100 * rec, "top 10% lift": lift}
 
 
 def boot_interval(p, yy, users, fn, n=N_BOOT):
     """5th-95th percentile of fn over bootstrap resamples of customers."""
-    cust = np.unique(users); pos = {u_: np.where(users == u_)[0] for u_ in cust}
-    vals = []
-    for _ in range(n):
-        idx = np.concatenate([pos[u_] for u_ in rng_.choice(cust, len(cust), replace=True)])
-        vals.append(fn(p[idx], yy[idx]))
+    cust, inv = np.unique(users, return_inverse=True); pos = pd.Series(np.arange(len(users))).groupby(inv).apply(np.array).to_numpy()
+    vals = [fn(p[idx], yy[idx]) for idx in (np.concatenate(pos[rng_.integers(0, len(cust), len(cust))]) for _ in range(n))]
     return pd.DataFrame(vals).quantile([0.05, 0.95])
 
 
 rows_ = []
 for m_name in MODELS:
     pt = np.full(len(y_oot), np.nan); pt[te] = P_TEST[m_name]
-    for s_ in sorted(set(sd_oot[te])):
+    for s_ in TEST_SCORING_DAYS:
         mi, mt = tr & (sd_oot == s_), te & (sd_oot == s_)
         if y_oot[mt].sum() < 5:
-            continue                                            # fewer than 5 churners: too few to judge
+            print(f"  scoring day {s_}: {int(y_oot[mt].sum())} test churners so far (fewer than 5), not judged yet")
+            continue
         it, ot = day_metrics(OOF_IN[m_name][mi], y_oot[mi]), day_metrics(pt[mt], y_oot[mt])
         ci = boot_interval(pt[mt], y_oot[mt], uid_oot[mt], day_metrics)
-        for k_ in ["PR-AUC", "ROC-AUC", "top 10% lift", "top 10% precision %"]:
+        for k_ in ["PR-AUC", "ROC-AUC", "top 10% lift", "top 10% precision %", "top 2% precision %"]:
             rows_.append({"model": m_name, "scoring day": int(s_), "metric": k_, "test rows": int(mt.sum()), "test churners": int(y_oot[mt].sum()),
                           "churn % in-time": round(100 * y_oot[mi].mean(), 2), "churn % test": round(100 * y_oot[mt].mean(), 2),
-                          "in-time (Jul+Aug)": round(it[k_], 3), "test": round(ot[k_], 3),
+                          "in-time (train months)": round(it[k_], 3), "test": round(ot[k_], 3),
                           "test 90% interval": f"{ci[k_].iloc[0]:.3f} - {ci[k_].iloc[1]:.3f}",
                           "holds": "yes" if ci[k_].iloc[0] <= it[k_] <= ci[k_].iloc[1] else ("test HIGHER" if it[k_] < ci[k_].iloc[0] else "test LOWER")})
 OOT_DAYS = pd.DataFrame(rows_)
-print(f"\nPER SCORING DAY, best model ({BEST_OOT}): in-time vs out-of-time (scoring days with at least 5 test churners)")
+print(f"\nPER SCORING DAY, best model ({BEST_OOT}): in-time vs out-of-time")
 display(OOT_DAYS[OOT_DAYS["model"] == BEST_OOT].drop(columns="model"))
 for m_name in MODELS:
     d_ = OOT_DAYS[OOT_DAYS["model"] == m_name]
     print(f"{m_name}: holds on {int((d_['holds'] == 'yes').sum())} of {len(d_)} day x metric checks; "
           f"test lower on {int((d_['holds'] == 'test LOWER').sum())}, test higher on {int((d_['holds'] == 'test HIGHER').sum())}")
 
-# ---- pooled on the test's mix of days: in-time rows resampled to the same share of each scoring day ----
-test_days = sorted(set(sd_oot[te])); share = pd.Series(sd_oot[te]).value_counts(normalize=True)
-pool_idx = np.concatenate([rng_.choice(np.where(tr & (sd_oot == s_))[0], int(round(share[s_] * tr.sum())), replace=True)
-                           for s_ in test_days if (tr & (sd_oot == s_)).any()])
+# ---- pooled over the test scoring days: all 13 metrics; in-time rows resampled to the test's mix of scoring days ----
+share = pd.Series(sd_oot[te]).value_counts(normalize=True)
+n_in = int((tr & on_days).sum())
+pool_idx = np.concatenate([rng_.choice(np.where(tr & (sd_oot == s_))[0], int(round(share[s_] * n_in)), replace=True)
+                           for s_ in share.index if (tr & (sd_oot == s_)).any()])
 rows_ = []
 for m_name in MODELS:
-    for label_, p_, yy, dd, uu in [("in-time, same day mix", OOF_IN[m_name][pool_idx], y_oot[pool_idx], sd_oot[pool_idx], uid_oot[pool_idx]),
-                                    ("OUT-OF-TIME (test months)", P_TEST[m_name], y_oot[te], sd_oot[te], uid_oot[te])]:
-        s_all = scores(p_, yy, dd)
-        rows_.append({"model": m_name, "rows": label_, "churn %": round(100 * yy.mean(), 2), "PR-AUC": round(s_all["PR-AUC"], 3),
-                      "within-day PR-AUC": round(s_all["within-day PR-AUC"], 3), "ROC-AUC": round(s_all["ROC-AUC"], 3),
-                      "top 10% precision %": round(s_all["top 10% precision %"], 1), "top 10% recall %": round(s_all["top 10% recall %"], 1),
-                      "top 10% lift": round(s_all["top 10% precision %"] / 100 / yy.mean(), 1)})
-    ci = boot_interval(P_TEST[m_name], y_oot[te], uid_oot[te], lambda p_, yy: {"PR-AUC": average_precision_score(yy, p_), "ROC-AUC": roc_auc_score(yy, p_)})
-    rows_[-1]["PR-AUC"] = f"{rows_[-1]['PR-AUC']} ({ci['PR-AUC'].iloc[0]:.3f}-{ci['PR-AUC'].iloc[1]:.3f})"
-    rows_[-1]["ROC-AUC"] = f"{rows_[-1]['ROC-AUC']} ({ci['ROC-AUC'].iloc[0]:.3f}-{ci['ROC-AUC'].iloc[1]:.3f})"
-# benchmarks on the test rows (no model)
+    rows_.append({"model": m_name, "rows": "in-time (train months, test's day mix)", **scores(OOF_IN[m_name][pool_idx], y_oot[pool_idx], sd_oot[pool_idx])})
+    rows_.append({"model": m_name, "rows": "OUT-OF-TIME (test months)", **scores(P_TEST[m_name], y_oot[te], sd_oot[te])})
 rule_ = (fin["return_deepest_step"] * 1000 - fin["return_days_since_deepest"].clip(upper=999)).to_numpy(float)[te]
 for label_, p_ in [("benchmark: random", rng_.random(te.sum())), ("benchmark: simple rule", rule_)]:
-    s_all = scores(p_, y_oot[te], sd_oot[te])
-    rows_.append({"model": "no model", "rows": label_, "churn %": round(100 * y_oot[te].mean(), 2), "PR-AUC": round(s_all["PR-AUC"], 3),
-                  "within-day PR-AUC": round(s_all["within-day PR-AUC"], 3), "ROC-AUC": round(s_all["ROC-AUC"], 3),
-                  "top 10% precision %": round(s_all["top 10% precision %"], 1), "top 10% recall %": round(s_all["top 10% recall %"], 1),
-                  "top 10% lift": round(s_all["top 10% precision %"] / 100 / y_oot[te].mean(), 1)})
-OOT_POOLED = pd.DataFrame(rows_)
-print("\nPOOLED over the test's scoring days (in-time rows resampled to the same mix of days; 90% interval in brackets)")
-display(OOT_POOLED)
+    rows_.append({"model": "no model", "rows": label_, **scores(p_, y_oot[te], sd_oot[te])})
+ALL_SCORES_OOT = pd.DataFrame(rows_).set_index(["model", "rows"])[METRICS]
+TEST_SCORES = ALL_SCORES_OOT.loc[(BEST_OOT, "OUT-OF-TIME (test months)")]
+INTIME_SCORES = ALL_SCORES_OOT.loc[(BEST_OOT, "in-time (train months, test's day mix)")]
+print(f"\nPOOLED over scoring days {TEST_SCORING_DAYS} (all metrics; riskiest x% = one cutoff over all rows):")
+display(ALL_SCORES_OOT.round(3).reset_index())
+ci_ = boot_interval(P_TEST[BEST_OOT], y_oot[te], uid_oot[te],
+                    lambda p_, yy: {"PR-AUC": average_precision_score(yy, p_), "top 2% precision %": 100 * top_k(p_, yy, 0.02)[0]})
+print(f"best model ({BEST_OOT}) test PR-AUC {TEST_SCORES['PR-AUC']:.3f} (90% interval {ci_['PR-AUC'].iloc[0]:.3f}-{ci_['PR-AUC'].iloc[1]:.3f}) "
+      f"vs in-time {INTIME_SCORES['PR-AUC']:.3f}; riskiest 2% precision {TEST_SCORES['top 2% precision %']:.1f}% "
+      f"({ci_['top 2% precision %'].iloc[0]:.1f}-{ci_['top 2% precision %'].iloc[1]:.1f}%) vs in-time {INTIME_SCORES['top 2% precision %']:.1f}%")
 
 # ---- calibration: predicted vs actual churn per scoring day (best model) ----
 cal = pd.DataFrame({"day": sd_oot[te], "predicted %": 100 * P_TEST[BEST_OOT], "actual %": 100 * y_oot[te]}).groupby("day").mean().round(2)
-cal["in-time predicted %"] = pd.Series(100 * OOF_IN[BEST_OOT][tr]).groupby(sd_oot[tr]).mean().round(2)
-cal["in-time actual %"] = pd.Series(100 * y_oot[tr]).groupby(sd_oot[tr]).mean().round(2)
+cal["in-time predicted %"] = pd.Series(100 * OOF_IN[BEST_OOT][tr & on_days]).groupby(sd_oot[tr & on_days]).mean().round(2).to_numpy()
+cal["in-time actual %"] = pd.Series(100 * y_oot[tr & on_days]).groupby(sd_oot[tr & on_days]).mean().round(2).to_numpy()
 OOT_CALIBRATION = cal
 print(f"\nCALIBRATION ({BEST_OOT}): mean predicted vs actual churn per scoring day; a big gap on the test = drift")
 print(OOT_CALIBRATION.to_string())
@@ -1035,21 +1109,106 @@ print(f"\nCALL-LIST SIZES on the test rows ({BEST_OOT})"); print(OOT_LISTS.to_st
 # COMMAND ----------
 
 # =============================================================================
+#  MLFLOW: log this run to churn_15d_oot_experiment (open it in this folder)
+#    run name "OOT <VERSION> | train <months> -> test <months>, days <TEST_SCORING_DAYS> | data to <date>"
+#    metrics, same names as churn_15d_model, measured on the TEST months (best model, pooled over TEST_SCORING_DAYS):
+#      1_pr_auc  2_roc_auc  3_within_day_pr_auc  4_precision_top10  5_recall_top10  6_accuracy_top10
+#      7_precision_top5  8_recall_top5  9_accuracy_top5  10_precision_top2  11_recall_top2  12_precision_top1  13_recall_top1
+#    intime_<same name> = the training months on the same scoring days (4-fold, resampled to the test's mix of days)
+#    gap_pr_auc / gap_precision_top2 = test minus in-time (negative = weaker on later joiners)
+#    attached: coverage.csv, per_scoring_day.csv, all_scores.csv, calibration.csv, call_lists.csv, sanity_checks.csv
+#    logged only when LOG_RUN is True and no sanity check failed
+# =============================================================================
+HEADLINE = {"1_pr_auc": "PR-AUC", "2_roc_auc": "ROC-AUC", "3_within_day_pr_auc": "within-day PR-AUC",
+            "4_precision_top10": "top 10% precision %", "5_recall_top10": "top 10% recall %", "6_accuracy_top10": "top 10% accuracy %",
+            "7_precision_top5": "top 5% precision %", "8_recall_top5": "top 5% recall %", "9_accuracy_top5": "top 5% accuracy %",
+            "10_precision_top2": "top 2% precision %", "11_recall_top2": "top 2% recall %",
+            "12_precision_top1": "top 1% precision %", "13_recall_top1": "top 1% recall %"}
+RUN_NAME = (f"OOT {VERSION} | train {'+'.join(TRAIN_MONTHS)} -> test {'+'.join(TEST_MONTHS)}, days "
+            f"{min(TEST_SCORING_DAYS)}-{max(TEST_SCORING_DAYS)} | data to {DATA_END:%d-%b-%Y}")
+if not LOG_RUN:
+    print("not logged to MLflow (LOG_RUN = False)")
+elif not SANITY_OK:
+    print("NOT logged to MLflow: a sanity check failed (section 3)")
+else:
+    try:
+        import mlflow
+        mlflow.set_experiment(MLFLOW_EXPERIMENT)
+        with mlflow.start_run(run_name=RUN_NAME):
+            mlflow.set_tags({"version": VERSION, "change": CHANGE, "cohort": COHORT_TAG,
+                             "train_months": ", ".join(TRAIN_MONTHS), "test_months": ", ".join(TEST_MONTHS)})
+            mlflow.log_params({"data_end": f"{DATA_END:%Y-%m-%d}", "best_model": BEST_OOT, "blocks": ", ".join(CURRENT_BLOCKS),
+                               "test_scoring_days": ", ".join(str(s_) for s_ in TEST_SCORING_DAYS), "final_rows": len(fin),
+                               "train_rows": int(tr.sum()), "test_rows": int(te.sum()), "test_churners": int(y_oot[te].sum())})
+            mlflow.log_metrics({k_: float(TEST_SCORES[m_]) for k_, m_ in HEADLINE.items()})
+            mlflow.log_metrics({f"intime_{k_}": float(INTIME_SCORES[m_]) for k_, m_ in HEADLINE.items()})
+            mlflow.log_metrics({"gap_pr_auc": float(TEST_SCORES["PR-AUC"] - INTIME_SCORES["PR-AUC"]),
+                                "gap_precision_top2": float(TEST_SCORES["top 2% precision %"] - INTIME_SCORES["top 2% precision %"]),
+                                "test_churn_pct": float(100 * y_oot[te].mean())})
+            mlflow.log_text(COVERAGE["rows"].to_csv(), "coverage.csv")
+            mlflow.log_text(OOT_DAYS.to_csv(index=False), "per_scoring_day.csv")
+            mlflow.log_text(ALL_SCORES_OOT.round(5).reset_index().to_csv(index=False), "all_scores.csv")
+            mlflow.log_text(OOT_CALIBRATION.to_csv(), "calibration.csv")
+            mlflow.log_text(OOT_LISTS.to_csv(index=False), "call_lists.csv")
+            mlflow.log_text(SANITY.to_csv(index=False), "sanity_checks.csv")
+        print(f"MLflow: '{RUN_NAME}' logged to {MLFLOW_EXPERIMENT} ({len(HEADLINE)} test metrics + in-time and gap)")
+    except Exception as err:
+        print(f"MLflow logging skipped ({type(err).__name__}: {err}); the results above are unaffected")
+
+
+# COMMAND ----------
+
+# =============================================================================
 #  CHART: in-time vs out-of-time per scoring day (best model), with the test's 90% interval
 # =============================================================================
 import matplotlib.pyplot as plt
 d_ = OOT_DAYS[OOT_DAYS["model"] == BEST_OOT]
-fig, axes = plt.subplots(1, 3, figsize=(17, 4), facecolor="#fcfcfb")
-for ax, k_ in zip(axes, ["PR-AUC", "ROC-AUC", "top 10% lift"]):
+panels_ = ["PR-AUC", "ROC-AUC", "top 2% precision %", "top 10% lift"]
+fig, axes = plt.subplots(1, len(panels_), figsize=(20, 4), facecolor="#fcfcfb")
+for ax, k_ in zip(axes, panels_):
     m_ = d_[d_["metric"] == k_]
     lo = m_["test 90% interval"].str.split(" - ").str[0].astype(float); hi = m_["test 90% interval"].str.split(" - ").str[1].astype(float)
-    ax.plot(m_["scoring day"], m_["in-time (Jul+Aug)"], marker="o", color="#86b6ef", label="in-time (July + August, 4-fold)")
+    ax.plot(m_["scoring day"], m_["in-time (train months)"], marker="o", color="#86b6ef", label="in-time (training months, 4-fold)")
     ax.errorbar(m_["scoring day"], m_["test"], yerr=[m_["test"] - lo, hi - m_["test"]], marker="o", color="#eb6834", capsize=3,
                 label="out-of-time (test months), 90% interval")
-    ax.set_title(k_, loc="left", fontsize=10); ax.set_xlabel("scoring day"); ax.set_facecolor("#fcfcfb")
+    ax.set_title(k_, loc="left", fontsize=10); ax.set_xlabel("scoring day"); ax.set_xticks(TEST_SCORING_DAYS); ax.set_facecolor("#fcfcfb")
     for side in ["top", "right"]:
         ax.spines[side].set_visible(False)
 axes[0].legend(fontsize=8)
 fig.suptitle(f"Does the model hold on later joiners? {BEST_OOT}, trained on {', '.join(TRAIN_MONTHS)}, tested on {', '.join(TEST_MONTHS)}",
              x=0.01, ha="left")
 fig.tight_layout(); plt.show()
+
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 5. Every out-of-time run (MLflow)
+
+# COMMAND ----------
+
+# =============================================================================
+#  EVERY OUT-OF-TIME RUN (read from MLflow; nothing is recomputed). Test metrics, the in-time ones (intime_...) and the gaps
+# =============================================================================
+import mlflow
+import matplotlib.pyplot as plt
+runs = mlflow.search_runs(experiment_names=[MLFLOW_EXPERIMENT], order_by=["attributes.start_time ASC"])
+lead = ["1_pr_auc", "intime_1_pr_auc", "gap_pr_auc", "10_precision_top2", "intime_10_precision_top2", "gap_precision_top2",
+        "12_precision_top1", "intime_12_precision_top1", "11_recall_top2", "test_churn_pct"]
+metric_cols = [f"metrics.{m_}" for m_ in lead] + sorted(c_ for c_ in runs.columns if c_.startswith("metrics.") and c_[8:] not in lead)
+cols = ["tags.mlflow.runName", "params.data_end", "params.test_scoring_days", "params.test_rows", "params.test_churners",
+        "params.best_model"] + metric_cols
+OOT_RUNS = runs[[c_ for c_ in cols if c_ in runs]].rename(columns=lambda c_: c_.split(".")[-1]).rename(columns={"runName": "run"}).round(4)
+print(f"{len(OOT_RUNS)} runs in {MLFLOW_EXPERIMENT}")
+display(OOT_RUNS)
+if len(OOT_RUNS):
+    fig, axes = plt.subplots(1, 2, figsize=(14, 3.8), facecolor="#fcfcfb")
+    for ax, (k_, title) in zip(axes, [("1_pr_auc", "PR-AUC"), ("10_precision_top2", "precision, riskiest 2% (%)")]):
+        x_ = range(len(OOT_RUNS))
+        ax.plot(x_, OOT_RUNS.get(f"intime_{k_}"), marker="o", color="#86b6ef", label="in-time (training months)")
+        ax.plot(x_, OOT_RUNS.get(k_), marker="o", color="#eb6834", label="out-of-time (test months)")
+        ax.set_xticks(list(x_), OOT_RUNS["data_end"].astype(str), rotation=45, fontsize=7)
+        ax.set_title(title, loc="left", fontsize=10); ax.set_facecolor("#fcfcfb")
+        for side in ["top", "right"]:
+            ax.spines[side].set_visible(False)
+    axes[0].legend(fontsize=8); fig.tight_layout(); plt.show()
