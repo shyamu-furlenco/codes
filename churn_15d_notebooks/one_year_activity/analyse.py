@@ -177,6 +177,38 @@ E["signal"] = np.select(
      "leavers more (last 30 days only)"], "no difference")
 E = E.sort_values(["% of app customers"], ascending=False)
 
+# themes: plain behaviours (customer did ANY of the theme's events), same windows as the event table
+import sys
+sys.path.insert(0, HERE)
+from labels import THEMES_STAY, THEMES_LEAVE
+
+
+def theme_table(themes, side):
+    rows = []
+    for name, evs in themes.items():
+        a = late[late["event"].isin(evs)].groupby("group")["user_id"].nunique().reindex(["stayer", "leaver", "unpaid"]).fillna(0)
+        b = early[early["event"].isin(evs)].groupby("group")["user_id"].nunique().reindex(["stayer", "leaver", "unpaid"]).fillna(0)
+        r = {"theme": name, "side": side, "events": ", ".join(evs)}
+        for g in ["stayer", "leaver", "unpaid"]:
+            r[f"{g} %"] = round(100 * a[g] / nR[g], 1)
+            r[f"{g} % month earlier"] = round(100 * b[g] / nE[g], 1)
+        r["p"] = ztest(a["stayer"], nR["stayer"], a["leaver"], nR["leaver"])
+        r["p early"] = ztest(b["stayer"], nE["stayer"], b["leaver"], nE["leaver"])
+        rows.append(r)
+    return rows
+
+
+TH = pd.DataFrame(theme_table(THEMES_STAY, "stay") + theme_table(THEMES_LEAVE, "leave"))
+TH["q"], TH["q early"] = bh(TH["p"]), bh(TH["p early"])
+hi_s = TH["stayer %"] > TH["leaver %"]
+hi_s_e = TH["stayer % month earlier"] > TH["leaver % month earlier"]
+TH["verdict"] = np.select(
+    [(TH["q"] < 0.05) & hi_s & (TH["q early"] < 0.05) & hi_s_e, (TH["q"] < 0.05) & hi_s,
+     (TH["q"] < 0.05) & ~hi_s & (TH["q early"] < 0.05) & ~hi_s_e, (TH["q"] < 0.05) & ~hi_s],
+    ["More common in stayers", "More in stayers (last month only)", "Early warning: higher in leavers a month+ before",
+     "Higher in leavers only in their last month"], "No real difference")
+print("\nTHEMES:\n", TH.drop(columns=["events", "p", "p early"]).to_string(index=False))
+
 # messages we sent (kept apart)
 msg = msg.merge(u[["user_id", "group"]], on="user_id")
 MSG = (msg.groupby(["event", "group"])["user_id"].nunique().unstack(fill_value=0).reindex(columns=["stayer", "leaver", "unpaid"])
@@ -193,7 +225,7 @@ ACT = (u[u["has_moe"]].groupby("outcome_dec1").agg(customers=("user_id", "size")
 
 pd.to_pickle({"pop": pop, "OUTCOME": OUTCOME, "STATUS_X_OUTCOME": STATUS_X_OUTCOME, "FUNNELS": FUNNELS, "BUCKET_COUNTS": BUCKET_COUNTS,
               "TRANS": TRANS, "JUL_TO_OUT": JUL_TO_OUT, "LEAVE_NEXT": LEAVE_NEXT, "E": E, "MSG": MSG, "ACT": ACT,
-              "nR": nR, "nE": nE, "B": B}, D + "results.pkl")
+              "nR": nR, "nE": nE, "B": B, "TH": TH}, D + "results.pkl")
 E.rename_axis("event").to_csv(D + "events_all.csv")
 
 print("POPULATION:", pop)
