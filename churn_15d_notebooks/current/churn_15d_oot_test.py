@@ -20,6 +20,9 @@
 # MAGIC   January; then add "2026-10" to TEST_MONTHS (or test it on its own).
 # MAGIC * Early scoring days have the lowest churn (about 1-1.5%), so precision here is lower than the main model's (which also scores
 # MAGIC   days 49-84). Compare the test with the **in-time numbers on the same days**, not with `churn_15d_model`'s headline.
+# MAGIC * **Like for like:** the test rows are scored by the same 4 fold models that produce the in-time numbers, with the same features,
+# MAGIC   settings, eligibility, label rule and scoring days; pooled in-time rows match the test's mix of scoring days. The notebook prints
+# MAGIC   this check ("LIKE-FOR-LIKE CHECK") and logs it as `comparison_setup.csv`.
 # MAGIC * Every test number per scoring day has a **90% interval** (bootstrap over test customers). "Holds" = the in-time value lies inside it.
 
 # COMMAND ----------
@@ -991,7 +994,10 @@ else:
 #    model      : the current features (CURRENT_BLOCKS) and model settings (MODELS), exactly as churn_15d_model
 #    training   : ALL final rows of the training months (every scoring day 14-84, as the live model)
 #    in-time    : 4-fold out-of-fold scores of the training months (what churn_15d_model reports), on the same scoring days
-#    test       : the model trained on all training rows scores the test months' final rows on TEST_SCORING_DAYS
+#    test       : the SAME 4 fold models score the test months' final rows on TEST_SCORING_DAYS (a test customer goes to the
+#                 model of its user_id % 4 group), so in-time and test numbers come from identical models, trained on the
+#                 same rows, with the same features, settings, eligibility, label rule and scoring days
+#    day mix    : pooled in-time rows are sampled WITHOUT replacement to the test's exact share of each scoring day
 #    best model : chosen on the training months only (in-time PR-AUC), never on the test
 #    metrics    : the 13 metrics of churn_15d_model (riskiest 1 / 2 / 5 / 10% = one cutoff over all test rows)
 #    90% interval: N_BOOT bootstrap resamples of test customers; "holds" = the in-time value is inside the interval
@@ -1015,13 +1021,16 @@ assert tr.any() and te.any(), "no final rows in the training or test months yet"
 
 fold_oot = uid_oot % 4
 OOF_IN = {m_name: np.full(len(y_oot), np.nan) for m_name in MODELS}
+P_ALL = {m_name: np.full(len(y_oot), np.nan) for m_name in MODELS}
 for m_name, make in MODELS.items():
     for f_ in range(4):
-        a_, b_ = tr & (fold_oot != f_), tr & (fold_oot == f_)
-        OOF_IN[m_name][b_] = make().fit(X_oot[a_], y_oot[a_]).predict_proba(X_oot[b_])[:, 1]
+        model_ = make().fit(X_oot[tr & (fold_oot != f_)], y_oot[tr & (fold_oot != f_)])   # trained on 3 of 4 training groups
+        b_, c_ = tr & (fold_oot == f_), te & (fold_oot == f_)
+        OOF_IN[m_name][b_] = model_.predict_proba(X_oot[b_])[:, 1]                         # in-time: the held-out training group
+        P_ALL[m_name][c_] = model_.predict_proba(X_oot[c_])[:, 1]                          # test: same model, same user_id % 4 group
 BEST_OOT = max(MODELS, key=lambda m_: average_precision_score(y_oot[tr], OOF_IN[m_][tr]))
-P_TEST = {m_name: make().fit(X_oot[tr], y_oot[tr]).predict_proba(X_oot[te])[:, 1] for m_name, make in MODELS.items()}
-print(f"\ntraining rows {tr.sum():,} ({int(y_oot[tr].sum()):,} churners, all scoring days); test rows {te.sum():,} "
+P_TEST = {m_name: P_ALL[m_name][te] for m_name in MODELS}
+print(f"\ntraining rows {tr.sum():,} ({int(y_oot[tr].sum()):,} churners, all scoring days), 4 fold models; test rows {te.sum():,} "
       f"({int(y_oot[te].sum()):,} churners, {100 * y_oot[te].mean():.2f}%); best model (chosen on the training months) = {BEST_OOT}")
 
 
@@ -1081,10 +1090,15 @@ for m_name in MODELS:
           f"test lower on {int((h_ == 'test LOWER').sum())}, test higher on {int((h_ == 'test HIGHER').sum())}")
 
 # ---- pooled over the test scoring days: all 13 metrics; in-time rows resampled to the test's mix of scoring days ----
-share = pd.Series(sd_oot[te]).value_counts(normalize=True)
-n_in = int((tr & on_days).sum())
-pool_idx = np.concatenate([rng_.choice(np.where(tr & (sd_oot == s_))[0], int(round(share[s_] * n_in)), replace=True)
-                           for s_ in share.index if (tr & (sd_oot == s_)).any()])
+n_te_day = pd.Series(sd_oot[te]).value_counts().sort_index()
+scale_ = min((tr & (sd_oot == s_)).sum() / n_ for s_, n_ in n_te_day.items())          # largest sample every day can supply
+pool_idx = np.concatenate([rng_.choice(np.where(tr & (sd_oot == s_))[0], int(np.floor(n_ * scale_)), replace=False)
+                           for s_, n_ in n_te_day.items()])
+mix_ = pd.DataFrame({"test rows": n_te_day, "test share %": 100 * n_te_day / n_te_day.sum(),
+                     "in-time rows": pd.Series(sd_oot[pool_idx]).value_counts().sort_index()})
+mix_["in-time share %"] = 100 * mix_["in-time rows"] / mix_["in-time rows"].sum()
+assert (mix_["test share %"] - mix_["in-time share %"]).abs().max() < 0.1, "pooled day mix differs"
+assert len(np.unique(pool_idx)) == len(pool_idx), "a pooled in-time row is used twice"
 rows_ = []
 for m_name in MODELS:
     rows_.append({"score": "out-of-time (test months)", "role": "current", "model": m_name, **scores(P_TEST[m_name], y_oot[te], sd_oot[te])})
@@ -1103,6 +1117,25 @@ ci_ = boot_interval(P_TEST[BEST_OOT], y_oot[te], uid_oot[te],
 print(f"best model ({BEST_OOT}) test PR-AUC {TEST_SCORES['PR-AUC']:.3f} (90% interval {ci_['PR-AUC'].iloc[0]:.3f}-{ci_['PR-AUC'].iloc[1]:.3f}) "
       f"vs in-time {INTIME_SCORES['PR-AUC']:.3f}; riskiest 2% precision {TEST_SCORES['top 2% precision %']:.1f}% "
       f"({ci_['top 2% precision %'].iloc[0]:.1f}-{ci_['top 2% precision %'].iloc[1]:.1f}%) vs in-time {INTIME_SCORES['top 2% precision %']:.1f}%")
+
+# ---- the comparison is like for like: what is the same on both sides ----
+fold_users = pd.Series(fold_oot[tr]).groupby(fold_oot[tr]).size()
+SAME = pd.DataFrame([
+    {"item": "features", "in-time (training months)": f"{len(COLS_OOT)} columns, blocks: {', '.join(CURRENT_BLOCKS)}", "test (test months)": "same columns, same code"},
+    {"item": "model settings", "in-time (training months)": "MODELS (same as churn_15d_model)", "test (test months)": "same"},
+    {"item": "models that score the rows", "in-time (training months)": "4 models, each trained on 3 of 4 training groups (user_id % 4); "
+     "a row is scored by the model that did not train on its group", "test (test months)": "the same 4 models; a test customer goes to the model of its user_id % 4 group"},
+    {"item": "rows the models learn from", "in-time (training months)": f"{int(tr.sum()):,} training rows, all scoring days, final labels only", "test (test months)": "same models, nothing learned from the test months"},
+    {"item": "who is scored", "in-time (training months)": "eligibility as of the scoring day", "test (test months)": "same rule"},
+    {"item": "label", "in-time (training months)": f"churn request in the next {WINDOW} days; final {LABEL_BUFFER_DAYS} days after the window", "test (test months)": "same rule"},
+    {"item": "scoring days compared", "in-time (training months)": ", ".join(str(s_) for s_ in TEST_SCORING_DAYS), "test (test months)": "same"},
+    {"item": "pooled day mix (% of rows on days " + ", ".join(str(s_) for s_ in n_te_day.index) + ")",
+     "in-time (training months)": " / ".join(f"{v_:.1f}" for v_ in mix_["in-time share %"]), "test (test months)": " / ".join(f"{v_:.1f}" for v_ in mix_["test share %"])},
+    {"item": "model type reported", "in-time (training months)": f"{BEST_OOT} (chosen on the training months)", "test (test months)": "same"},
+    {"item": "riskiest x% / metrics", "in-time (training months)": "same scores() function, one cutoff over the rows compared", "test (test months)": "same"}])
+print("\nLIKE-FOR-LIKE CHECK: what the in-time and test numbers share")
+print(SAME.to_string(index=False))
+print("\npooled rows per scoring day:"); print(mix_.round(2).to_string())
 
 # ---- calibration: predicted vs actual churn per scoring day (best model) ----
 cal = pd.DataFrame({"day": sd_oot[te], "predicted %": 100 * P_TEST[BEST_OOT], "actual %": 100 * y_oot[te]}).groupby("day").mean().round(2)
@@ -1135,7 +1168,7 @@ print(f"\nCALL-LIST SIZES on the test rows ({BEST_OOT})"); print(OOT_LISTS.to_st
 #    attached (same layout as churn_15d_model: one column per metric):
 #      per_scoring_day.csv (test months by scoring day), per_scoring_day_intime.csv (training months, same days),
 #      all_scores.csv (score / role / model / every metric), per_day_check.csv (in-time vs the test's 90% interval),
-#      coverage.csv, calibration.csv, call_lists.csv, sanity_checks.csv
+#      comparison_setup.csv (what is the same on both sides), coverage.csv, calibration.csv, call_lists.csv, sanity_checks.csv
 #    logged only when LOG_RUN is True and no sanity check failed
 # =============================================================================
 HEADLINE = {"1_pr_auc": "PR-AUC", "2_roc_auc": "ROC-AUC", "3_within_day_pr_auc": "within-day PR-AUC",
@@ -1172,6 +1205,7 @@ else:
             mlflow.log_text(OOT_CALIBRATION.to_csv(), "calibration.csv")
             mlflow.log_text(OOT_LISTS.to_csv(index=False), "call_lists.csv")
             mlflow.log_text(SANITY.to_csv(index=False), "sanity_checks.csv")
+            mlflow.log_text(SAME.to_csv(index=False), "comparison_setup.csv")
         print(f"MLflow: '{RUN_NAME}' logged to {MLFLOW_EXPERIMENT} ({len(HEADLINE)} test metrics + in-time and gap)")
     except Exception as err:
         print(f"MLflow logging skipped ({type(err).__name__}: {err}); the results above are unaffected")
