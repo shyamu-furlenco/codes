@@ -134,7 +134,7 @@ const LC = [{key: 'caught', color: dash.colors[0]}, {key: 'missed', color: dash.
 const leaverTip = (d) => [['Leavers', fmt(d.leavers)], ['Caught', fmt(d.caught)], ['Missed', fmt(d.missed)], ['Recall', P(d.recall_pct)]];
 dash.draw('leaver-funnel', (el) => cpFunnel(el, 'leaver_funnel', 'leavers'));
 dash.draw('cohort-funnel', (el) => cpFunnel(el, 'cohort_funnel', 'joiners', {base: 1}));
-for (const key of ['joined', 'churned', 'caught', 'by45', 'by30']) {
+for (const key of ['joined', 'churned', 'caught', 'early30', 'early45']) {
   dash.draw(`g-${key}`, (el) => { const s = dash.data('cohort_funnel'); el.classList.remove('dash-skeleton');
     const r = s.status === 'ok' && s.data ? s.data.find((x) => x.key === key) : null; el.textContent = r ? fmt(r.customers) : '—'; });
   dash.draw(`gp-${key}`, (el) => { const s = dash.data('cohort_funnel'); el.classList.remove('dash-skeleton');
@@ -170,13 +170,13 @@ dash.draw('catch-day', (el) => cpHBars(el, 'caught_by_day', 'checkpoint', [{key:
   (d) => `${fmt(d.caught)} (${P(d.caught_pct)} of leavers)`,
   (d) => [['Leavers caught so far', fmt(d.caught)], ['Share of all leavers', P(d.caught_pct)], [`Already asked before day ${d.day}`, fmt(d.asked_before)], ['Leavers within 90 days', fmt(d.leavers)]],
   (d) => 'Caught = flagged on a checkpoint up to this day, before asking.'));
-dash.draw('share-table', (tb) => fillTable(tb, 'share_table', [['share_pct'], ['calls'], ['flagged'], ['caught'], ['precision_pct', 'pct'], ['recall_pct', 'pct'], ['accuracy_pct', 'pct'], ['by_day30_pct', 'pct'], ['early30_pct', 'pct']], 10));
+dash.draw('share-table', (tb) => fillTable(tb, 'share_table', [['share_pct'], ['calls'], ['flagged'], ['caught'], ['precision_pct', 'pct'], ['recall_pct', 'pct'], ['accuracy_pct', 'pct'], ['early30_pct', 'pct'], ['early45_pct', 'pct']], 10));
 const pickPct = (name, src, test, f) => dash.draw(name, (el) => {
   const s = dash.data(src); el.classList.remove('dash-skeleton');
   const r = s.status === 'ok' && s.data ? s.data.find(test) : null; el.textContent = r ? d3.format('.1f')(r[f]).replace(/\.0$/, '') : '—';
 });
-pickPct('s-d30', 'caught_by_day', (r) => r.day === 30, 'caught_pct');
-pickPct('s-early30', 'share_table', (r) => r.share_pct === Number(dash.params().share ?? 2), 'early30_pct');
+pickPct('s-d30', 'cohort_funnel', (r) => r.key === 'early30', 'pct_label');
+pickPct('s-d45', 'cohort_funnel', (r) => r.key === 'early45', 'pct_label');
 dash.draw('seg-table', (tb) => fillTable(tb, 'segments', [['segment', 'l'], ['customers'], ['leavers'], ['leave_rate_pct', 'pct'], ['caught'], ['missed'], ['recall_pct', 'pct'], ['flagged'], ['false_alarms'], ['precision_pct', 'pct']], 1000));
 const EXPLORER_LIMIT = 300;
 dash.draw('explorer', (tb) => fillTable(tb, 'explorer', [['customer'], ['status', 'l'], ['leave_day'], ['warn_day'], ['first_flag_day'], ['best_rank_pct', 'pct2'], ['reason', 'l'], ['platform', 'l'], ['city', 'l'], ['basket', 'l'], ['rent', 'l'], ['later', 'l']], EXPLORER_LIMIT));
