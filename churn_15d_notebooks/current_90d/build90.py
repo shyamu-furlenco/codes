@@ -133,7 +133,28 @@ def tidy(nb, model_nb):
 tidy(m, True); json.dump(m, open("out90/churn_90d_model.ipynb", "w"), indent=1)
 tidy(o, False); json.dump(o, open("out90/churn_90d_oot_test.ipynb", "w"), indent=1)
 
-c = load("checks"); rename(c); json.dump(c, open("out90/churn_90d_checks.ipynb", "w"), indent=1)
+# ---- advisor fixes: per-customer PR-AUC / ROC-AUC, calls, label wording ----
+rep(m, "#  4. RESULTS", '    cust_rows.append({"share %": 100 * sh, "customers flagged": len(fc), "churners caught": tp,',
+    '    cust_rows.append({"share %": 100 * sh, "calls (flags over all checkpoints)": len(fl), "customers flagged": len(fc), "churners caught": tp,')
+rep(m, "#  4. RESULTS", 'CATCH_CHECKPOINT, CATCH_CUM, CATCH_LEAD, CATCH_LEFT, CATCH_CUSTOMER = (pd.DataFrame(r_) for r_ in (cp_rows, cum_rows, lead_rows, left_rows, cust_rows))\n',
+    'CATCH_CHECKPOINT, CATCH_CUM, CATCH_LEAD, CATCH_LEFT, CATCH_CUSTOMER = (pd.DataFrame(r_) for r_ in (cp_rows, cum_rows, lead_rows, left_rows, cust_rows))\n'
+    '# per customer: highest score over their checkpoints (all before asking) against "asked to return by day CHURN_DAYS"; customers with no checkpoint row are left out\n'
+    'cmax = dr.groupby("user_id")["p"].max(); cy = cmax.index.isin(chs.index).astype(int)\n'
+    'CUSTOMER_PR_AUC, CUSTOMER_ROC_AUC = average_precision_score(cy, cmax), roc_auc_score(cy, cmax)\n')
+rep(m, "#  4. RESULTS", 'print("\\nPer customer (flagged at any checkpoint before asking):"); print(CATCH_CUSTOMER.to_string(index=False))\n',
+    'print("\\nPer customer (flagged at any checkpoint before asking):"); print(CATCH_CUSTOMER.to_string(index=False))\n'
+    'print(f"per customer, highest score over their checkpoints: PR-AUC {CUSTOMER_PR_AUC:.3f} (churn rate {cy.mean():.3f}), ROC-AUC {CUSTOMER_ROC_AUC:.3f}; "\n'
+    '      f"{len(cmax):,} customers with a checkpoint row; {n_cust - len(cmax):,} without one (asked or left before day {min(SCORING_DAYS)}, or not eligible) count as not flagged above; "\n'
+    '      f"accuracy of always saying \'no churn\' per customer {100 * (1 - n_ch / n_cust):.1f}%")\n')
+rep(m, "#  MLFLOW: log this run", '"customer10_precision_pct": float(u10_["precision %"]), "customer10_recall_pct": float(u10_["recall %"])})',
+    '"customer10_precision_pct": float(u10_["precision %"]), "customer10_recall_pct": float(u10_["recall %"]),\n'
+    '                                "customer_pr_auc": float(CUSTOMER_PR_AUC), "customer_roc_auc": float(CUSTOMER_ROC_AUC)})')
+for nb_, old_w in ((m, '| window {WINDOW} days ({WINDOW_NOTE}) |'), (o, '| window {WINDOW} days |')):
+    rep(nb_, "log to MLflow: {LOG_RUN}", old_w,
+        '| " + (f"label: asks to return between the checkpoint and day {CHURN_DAYS}" if LABEL_TO_HORIZON else "' + old_w[2:-2].replace("{", "{{").replace("}", "}}").replace("{{WINDOW}}", '" + str(WINDOW) + "').replace("{{WINDOW_NOTE}}", '" + WINDOW_NOTE + "') + '") + f" |')
+json.dump(m, open("out90/churn_90d_model.ipynb", "w"), indent=1); json.dump(o, open("out90/churn_90d_oot_test.ipynb", "w"), indent=1)
+
+c = load("checks"); rename(c); rep(c, "fig.suptitle(", 'churn request in the next window"', 'churn request ' + 'by day {CHURN_DAYS}"' if False else 'churn request in the label window"'); json.dump(c, open("out90/churn_90d_checks.ipynb", "w"), indent=1)
 h = load("history"); rename(h, code_only=True)
 t = src(h, 2); k_ = t.index("| v20 | 17-Dec |"); e_ = t.index("\n", k_)
 row = ("\n| v1-90d | 17-Dec | **New model, folder churn_90d: 90-day churn** (`CHURN_DAYS` 90): a churner asks to return everything within 90 days of joining. "

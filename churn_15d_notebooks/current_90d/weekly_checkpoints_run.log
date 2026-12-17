@@ -1,0 +1,250 @@
+2026/12/17 12:57:44 INFO mlflow.tracking.fluent: Experiment with name '/Users/shyamu.yadav@furlenco.com/churn modeling/churn_90d/churn_90d_experiment' does not exist. Creating a new experiment.
+/Users/furlenco/.claude/jobs/253009c8/tmp/harness90.py:85: DtypeWarning: Columns (5,6) have mixed types. Specify dtype option on import or set low_memory=False.
+  E = pd.read_csv(f"{DATA}/elig.csv")
+settings: v1-90d | cohort 2026-07-01..2026-07-31 | current blocks: service requests, days since joining, checkout facts, upsell orders, app behaviour, account actions, product mix | compared with v19 | scoring days [15, 30, 45, 60, 75] | window 7 days (windows leave GAPS between scoring days (requests on some days are in no window): gaps [15]; requests before day 15 are in no window (never scored)) | label wait 6 days | log to MLflow: True
+22,270 customer-family-days (88,480 events) for 7,418 customers, days 0-90
+family
+return flow    7218
+dues           2684
+
+return steps: 17,611 customer-day rows, 7,218 customers; 4,109 customer-days with a submission (left out as of each scoring day)
+step
+1 opened the return screen              2135
+2 selected items                         274
+3 selected a reason                        5
+4 saw the retention pitch                220
+5 declined the offers / pickup quote    4584
+14,927 concerns went SURVEY_RESPONSE_AWAITED -> CANCELLED (abandoned drafts; 2 submitted afterwards); 0 concerns deleted; both dropped from the day it happened
+service requests: 5,424 submitted concerns from 3,736 customers, days 0-90; 4,065 reached SERVICE_REQUIRED, 1,589 a replacement, 217 reopened
+block 'service requests' registered: 6 features -> ['concern_submitted', 'concern_days_since_last', 'concern_open_at_S', 'service_required', 'replacement', 'concern_reopened']
+block 'days since joining' registered: ['days_since_joining']
+orders: 26,238 for 18,129 customers; joining orders 22,241 (2,923 cancelled by the joining day); joining items 63,702; upsell orders 3,997 (699 later cancelled)
+block 'checkout facts' registered: ['join_items', 'join_payable', 'join_discount', 'join_discount_share', 'join_volume_cft', 'src_ios', 'src_android', 'src_mweb', 'src_web']
+block 'upsell orders' registered: ['upsell_orders_before_S']
+app behaviour: 71,327 customer-family-days; customers per family: autopay_renewal 13,900, shopping 8,566, tenure_extension 9,264
+block 'app behaviour' registered: ['autopay_renewal_events', 'autopay_renewal_days_since_last', 'tenure_extension_events', 'tenure_extension_days_since_last', 'shopping_events', 'shopping_days_since_last']
+account actions: 52,998 customer-family-days; customers per family: autopay_off 1,416, bundle_break 719, buyout_pricing 859, renewal_commit 15,031
+block 'account actions' registered: ['renewal_commit_events', 'renewal_commit_days_since_last', 'bundle_break_events', 'bundle_break_days_since_last', 'buyout_pricing_events', 'buyout_pricing_days_since_last', 'autopay_off_events', 'autopay_off_days_since_last']
+product mix: 18,129 customers with a typed basket; 17 product types kept: Bed, Chest of Drawer, Dining, Drink Prime, Livpure Water Purifier, Mattress, Microwave, Office, Prelam Products, Recliner, Refrigerator, Shoe Rack, Sofa, TV, Table, Wardrobe, Washing Machine
+block 'product mix' registered: 22 features
+order-system events: 115,223 customer-family-days; customers per family: sms_autopay 6,870, sms_overdue 5,036, sms_payfail 5,797, sms_penalty 1,964, sms_renewal_paid 17,382, sms_settlement 1,740, sms_up_for_renewal 16,597
+block 'order system events' registered: ['sms_settlement_events', 'sms_settlement_days_since_last', 'sms_overdue_events', 'sms_overdue_days_since_last', 'sms_payfail_events', 'sms_payfail_days_since_last', 'sms_autopay_events', 'sms_autopay_days_since_last', 'sms_renewal_paid_events', 'sms_renewal_paid_days_since_last', 'sms_penalty_events', 'sms_penalty_days_since_last', 'sms_up_for_renewal_events', 'sms_up_for_renewal_days_since_last']
+eligibility data: 60,594 items of 18,129 customers; 18,026 item exits ({'PICKED_UP': 17367, 'PURCHASED': 294, 'RELOCATED': 192, 'SWAPPED': 173}); 18,077 placed return requests (1,626 later cancelled, 967 still pending)
+
+######## model: #  FEATURE TABLE
+eligible rows: 207,099 (pre-v9 rule: 207,036); eligible rows whose churning request came before S: 353
+label check: 207,099 rows were already final 14 days ago; 20 of their labels have changed since (0.01%)
+unresolved: 12 final rows labelled 0 have a still-pending request to return everything in their window; they are not final until it resolves
+optional blocks in use: service requests, days since joining, checkout facts, upsell orders, app behaviour, account actions, product mix, order system events
+FEATURE_TABLE: 207,099 rows x 73 model features, 17,920 customers; 207,087 rows have a final label
+              rows  label_final_rows  churn_next  churn_rate_pct
+scoring_day                                                     
+7            17909             17908        2872           16.04
+14           17869             17868        2828           15.83
+21           17808             17807        2764           15.52
+28           17702             17701        2658           15.02
+35           17561             17560        2516           14.33
+42           17462             17461        2422           13.87
+49           17358             17357        2314           13.33
+56           17223             17222        2178           12.65
+63           16973             16972        1921           11.32
+70           16755             16754        1699           10.14
+77           16476             16475        1414            8.58
+84           16003             16002         949            5.93
+churners counted across all windows: 26,535 (should be about the 2,934 churners with a MoEngage id, minus those who decided before day 7)
+
+######## model: #  MODEL HELPERS
+
+######## model: #  3. SANITY CHECKS
+                                                             check result                                                                                                                                                                                       detail
+0                       1 No feature uses the scoring day or later   PASS                                                                                                                                               'days since' values below 1: 0 (in 19 columns)
+1                        2 Recount from the raw app events matches   PASS                                                                                                                                              return-flow events of 500 random rows: 0 differ
+2                          3 No missing or negative feature values   PASS                                                                                                                                                           missing 0, negative 0 (73 columns)
+3   4 Label window runs from the checkpoint to day 90 on every row   PASS                                                                                 window = scoring day .. min(scoring day + 6, day 90); last scoring day .. day 90 when LAST_WINDOW_TO_HORIZON
+4                     5 Label = churning request inside the window   PASS                                                                                                                                                                        rows that disagree: 0
+5                  6 Final labels waited 6 days after their window   PASS                                                                                                                                                                      final rows too young: 0
+6                           7 One row per customer per scoring day   PASS                                                                                                                                                                            duplicate rows: 0
+7                      8 Training and test customers never overlap   PASS                                                                                                                                   customers in both parts of a fold: 0 (folds = user_id % 4)
+8                        9 No single feature gives the answer away   PASS                                                                                                                             strongest single feature: sms_renewal_paid_events, ROC-AUC 0.584
+9                             10 Shuffled labels score like random   PASS                                                                                                                 PR-AUC on shuffled labels 0.130, random 0.127 (real labels: see the results)
+10                                      11 Final labels are stable   PASS                                                                                                                                    20 of 207,099 labels final 14 days ago have changed since
+11                      12 Churn rate per scoring day is plausible   PASS  day 7: 16.04%, day 14: 15.83%, day 21: 15.52%, day 28: 15.02%, day 35: 14.33%, day 42: 13.87%, day 49: 13.33%, day 56: 12.65%, day 63: 11.32%, day 70: 10.14%, day 77: 8.58%, day 84: 5.93%
+12          13 Final rows did not drop against the last logged run   PASS                                                                                                                no earlier logged run of this cohort with a 7-day window and a 90-day horizon
+ALL 13 CHECKS PASS
+
+######## model: #  4. RESULTS
+v1-90d: v1-90d: the 90-day churn model. A churner is a customer who asks to return everything within 90 days of joining (CHURN_DAYS = 90). Every customer still holding an item is scored on checkpoints 15, 30, 45, 60 and 75 after joining, and the label asks whether they ask to return between that checkpoint and day 90 (LABEL_TO_HORIZON = True). Trained and tested on July 2026 joiners only (4 folds by customer). New EARLY CATCH tables: how many churners are caught by each checkpoint and how many days before they asked. Features: churn_45d v20 without the order-system events block (product mix kept; strict test 17-Dec on the 90-day label).
+final rows 207,087 (26,535 churners, 12.81%); scoring days [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84]; accuracy of always saying 'no churn' 87.19%
+scores below are on joining months ['2026-07']: 207,087 rows, 26,535 churners (training used all 207,087 rows)
+
+4-fold means (every metric):
+                                            PR-AUC  within-day PR-AUC  ROC-AUC  top 5% precision %  top 5% recall %  top 5% accuracy %  top 10% precision %  top 10% recall %  top 10% accuracy %  top 1% precision %  top 1% recall %  top 2% precision %  top 2% recall %  top 20% precision %  top 20% recall %  top 1% accuracy %  top 2% accuracy %  top 20% accuracy %
+role                   model                                                                                                                                                                                                                                                                                                                                                
+random (no model)      no model              0.129              0.129    0.501              12.809            5.003             83.465               12.787             9.979              79.742              13.323            1.043              12.891            2.018               12.973            20.238             86.450             85.700              72.373
+simple rule (no model) no model              0.184              0.195    0.574              27.478           10.727             84.932               26.550            20.718              82.494              44.625            3.484              38.782            6.054               20.250            31.613             87.077             86.735              75.284
+first model (v4)       logistic regression   0.184              0.195    0.574              31.089           12.131             85.293               27.345            21.345              82.653              37.823            2.954              35.136            5.485               20.122            31.414             86.940             86.589              75.233
+                       gradient boosting     0.181              0.190    0.583              31.705           12.381             85.355               27.703            21.628              82.725              35.920            2.808              34.380            5.367               20.604            32.164             86.902             86.559              75.426
+reference (v19)        logistic regression   0.284              0.294    0.698              42.148           16.454             86.399               33.368            26.050              83.858              58.681            4.583              52.432            8.191               26.314            41.075             87.358             87.281              77.710
+                       gradient boosting     0.297              0.298    0.711              42.677           16.663             86.452               33.958            26.496              83.976              63.641            4.968              55.811            8.718               26.868            41.932             87.457             87.416              77.931
+current (v1-90d)       logistic regression   0.306              0.313    0.719              43.848           17.112             86.569               35.507            27.706              84.286              60.086            4.690              54.019            8.433               28.493            44.456             87.386             87.345              78.581
+                       gradient boosting     0.307              0.308    0.723              44.785           17.481             86.663               35.933            28.045              84.371              61.188            4.775              56.762            8.864               28.262            44.119             87.408             87.454              78.489
+
+WHAT THE MODEL ADDS over a simple rule (no model), gradient boosting: PR-AUC 0.184 -> 0.307, ROC-AUC 0.574 -> 0.723, top 10% precision 26.5% -> 35.9%, top 10% recall 20.7% -> 28.0%
+
+NO-HARM: current (v1-90d) minus reference (v19), 4-fold; PR-AUC better on folds: {'logistic regression': 4, 'gradient boosting': 4}
+                     PR-AUC  within-day PR-AUC  ROC-AUC  top 5% precision %  top 5% recall %  top 5% accuracy %  top 10% precision %  top 10% recall %  top 10% accuracy %  top 1% precision %  top 1% recall %  top 2% precision %  top 2% recall %  top 20% precision %  top 20% recall %  top 1% accuracy %  top 2% accuracy %  top 20% accuracy %
+model                                                                                                                                                                                                                                                                                                                                                
+logistic regression  0.0214             0.0186   0.0212              1.7002           0.6583             0.1700               2.1392            1.6561              0.4278              1.4051           0.1066              1.5861           0.2416               2.1792            3.3809             0.0281             0.0635              0.8717
+gradient boosting    0.0100             0.0105   0.0118              2.1080           0.8179             0.2108               1.9747            1.5487              0.3949             -2.4533          -0.1929              0.9506           0.1463               1.3940            2.1876            -0.0491             0.0380              0.5576
+WORSE on: gradient boosting top 1% precision %, gradient boosting top 1% recall %, gradient boosting top 1% accuracy %
+
+OPERATING POINT (gradient boosting, 4-fold): call the riskiest 1% -> precision 61.2%, recall 4.8% | riskiest 2% -> 56.8%, 8.9% | riskiest 5% -> 44.8%, 17.5%
+
+Current model (gradient boosting) by scoring day, out-of-fold:
+              rows  churn %  PR-AUC  ROC-AUC  top 1% precision %  top 1% recall %  top 1% accuracy %  top 2% precision %  top 2% recall %  top 2% accuracy %  top 5% precision %  top 5% recall %  top 5% accuracy %  top 10% precision %  top 10% recall %  top 10% accuracy %  top 20% precision %  top 20% recall %  top 20% accuracy %
+scoring day                                                                                                                                                                                                                                                                                                                               
+7            17908   16.038   0.256    0.645              47.486            2.960             83.912              39.106            4.875             83.527              35.307           11.003             82.494               31.323            19.533              80.227               26.214            32.695              74.447
+14           17868   15.827   0.263    0.652              50.838            3.218             84.190              42.577            5.375             83.876              36.394           11.492             82.813               32.736            20.686              80.720               26.581            33.593              74.804
+21           17807   15.522   0.267    0.658              49.438            3.184             84.467              44.663            5.753             84.265              37.753           12.156             83.254               33.184            21.382              81.114               26.650            34.334              75.139
+28           17701   15.016   0.303    0.678              68.927            4.590             85.362              58.192            7.750             85.312              44.520           14.823             84.436               35.876            23.890              82.159               28.531            37.998              76.397
+35           17560   14.328   0.313    0.695              59.091            4.134             85.854              58.974            8.227             86.031              47.836           16.693             85.456               37.813            26.391              83.235               29.413            41.057              77.437
+42           17461   13.871   0.313    0.700              60.571            4.377             86.341              59.026            8.505             86.490              48.568           17.506             85.986               37.743            27.209              83.678               29.210            42.114              77.813
+49           17357   13.332   0.313    0.711              57.471            4.322             86.818              58.790            8.816             87.020              47.350           17.761             86.403               37.846            28.392              84.237               29.300            43.950              78.389
+56           17222   12.647   0.340    0.726              68.605            5.418             87.725              63.372           10.009             87.888              50.871           20.110             87.440               40.012            31.635              85.356               29.443            46.556              79.131
+63           16972   11.319   0.356    0.753              66.471            5.882             89.011              64.602           11.400             89.265              52.650           23.269             88.947               41.131            36.335              86.908               29.316            51.796              80.409
+70           16754   10.141   0.331    0.759              60.119            5.945             90.062              59.701           11.772             90.247              47.852           23.602             89.644               37.313            36.786              87.322               27.126            53.502              80.709
+77           16475    8.583   0.325    0.772              59.394            6.931             91.605              56.061           13.083             91.660              46.359           27.016             91.053               35.255            41.089              88.467               24.188            56.365              81.093
+84           16002    5.931   0.291    0.798              58.125            9.800             94.232              48.438           16.333             94.007              39.375           33.193             93.007               27.125            45.732              89.495               18.281            61.644              81.384
+
+EARLY CATCH (gradient boosting, out-of-fold, joining months ['2026-07']): 2,960 customers asked to return within 90 days, of 18,129
+
+By checkpoint (flag = riskiest share of that day's active customers):
+ share %  checkpoint day  active customers  future churners  flagged  caught  precision %  future churners caught %  median notice (days)  churners gone before this day
+     1.0               7             17908             2872      179      85        47.49                      2.96                  46.0                             61
+     1.0              14             17868             2828      178      91        51.12                      3.22                  39.0                            105
+     1.0              21             17807             2764      178      88        49.44                      3.18                  34.0                            170
+     1.0              28             17701             2658      177     122        68.93                      4.59                  33.5                            276
+     1.0              35             17560             2516      175     104        59.43                      4.13                  33.0                            419
+     1.0              42             17461             2422      174     106        60.92                      4.38                  35.0                            513
+     1.0              49             17357             2314      173     100        57.80                      4.32                  26.0                            620
+     1.0              56             17222             2178      172     118        68.60                      5.42                  11.5                            759
+     1.0              63             16972             1921      169     112        66.27                      5.83                  13.0                           1018
+     1.0              70             16754             1699      167     101        60.48                      5.94                  11.0                           1240
+     1.0              77             16475             1414      164      97        59.15                      6.86                   7.0                           1528
+     1.0              84             16002              949      160      93        58.12                      9.80                   2.0                           1997
+     2.0               7             17908             2872      358     140        39.11                      4.87                  51.5                             61
+     2.0              14             17868             2828      357     152        42.58                      5.37                  41.0                            105
+     2.0              21             17807             2764      356     159        44.66                      5.75                  37.0                            170
+     2.0              28             17701             2658      354     206        58.19                      7.75                  35.0                            276
+     2.0              35             17560             2516      351     207        58.97                      8.23                  37.0                            419
+     2.0              42             17461             2422      349     206        59.03                      8.51                  32.5                            513
+     2.0              49             17357             2314      347     204        58.79                      8.82                  27.5                            620
+     2.0              56             17222             2178      344     218        63.37                     10.01                  18.0                            759
+     2.0              63             16972             1921      339     219        64.60                     11.40                  15.0                           1018
+     2.0              70             16754             1699      335     200        59.70                     11.77                  13.0                           1240
+     2.0              77             16475             1414      329     185        56.23                     13.08                   7.0                           1528
+     2.0              84             16002              949      320     155        48.44                     16.33                   2.0                           1997
+     5.0               7             17908             2872      895     316        35.31                     11.00                  61.0                             61
+     5.0              14             17868             2828      893     325        36.39                     11.49                  55.0                            105
+     5.0              21             17807             2764      890     336        37.75                     12.16                  50.5                            170
+     5.0              28             17701             2658      885     394        44.52                     14.82                  43.0                            276
+     5.0              35             17560             2516      878     420        47.84                     16.69                  39.5                            419
+     5.0              42             17461             2422      873     424        48.57                     17.51                  33.0                            513
+     5.0              49             17357             2314      867     411        47.40                     17.76                  27.0                            620
+     5.0              56             17222             2178      861     438        50.87                     20.11                  21.0                            759
+     5.0              63             16972             1921      848     447        52.71                     23.27                  18.0                           1018
+     5.0              70             16754             1699      837     401        47.91                     23.60                  13.0                           1240
+     5.0              77             16475             1414      823     382        46.42                     27.02                   7.0                           1528
+     5.0              84             16002              949      800     315        39.38                     33.19                   3.0                           1997
+    10.0               7             17908             2872     1790     561        31.34                     19.53                  67.0                             61
+    10.0              14             17868             2828     1786     585        32.75                     20.69                  60.0                            105
+    10.0              21             17807             2764     1780     591        33.20                     21.38                  53.0                            170
+    10.0              28             17701             2658     1770     635        35.88                     23.89                  48.0                            276
+    10.0              35             17560             2516     1756     664        37.81                     26.39                  42.0                            419
+    10.0              42             17461             2422     1746     659        37.74                     27.21                  35.0                            513
+    10.0              49             17357             2314     1735     657        37.87                     28.39                  29.0                            620
+    10.0              56             17222             2178     1722     689        40.01                     31.63                  22.0                            759
+    10.0              63             16972             1921     1697     698        41.13                     36.34                  18.0                           1018
+    10.0              70             16754             1699     1675     625        37.31                     36.79                  13.0                           1240
+    10.0              77             16475             1414     1647     581        35.28                     41.09                   7.0                           1528
+    10.0              84             16002              949     1600     434        27.12                     45.73                   3.0                           1997
+    20.0               7             17908             2872     3581     939        26.22                     32.69                  68.0                             61
+    20.0              14             17868             2828     3573     949        26.56                     33.56                  61.0                            105
+    20.0              21             17807             2764     3561     949        26.65                     34.33                  55.0                            170
+    20.0              28             17701             2658     3540    1010        28.53                     38.00                  49.0                            276
+    20.0              35             17560             2516     3512    1033        29.41                     41.06                  44.0                            419
+    20.0              42             17461             2422     3492    1020        29.21                     42.11                  37.0                            513
+    20.0              49             17357             2314     3471    1017        29.30                     43.95                  31.0                            620
+    20.0              56             17222             2178     3444    1014        29.44                     46.56                  25.0                            759
+    20.0              63             16972             1921     3394     995        29.32                     51.80                  20.0                           1018
+    20.0              70             16754             1699     3350     909        27.13                     53.50                  14.0                           1240
+    20.0              77             16475             1414     3295     797        24.19                     56.36                   8.0                           1528
+    20.0              84             16002              949     3200     585        18.28                     61.64                   3.0                           1997
+
+Caught by each checkpoint, as a share of all churners:
+ share %  churners  caught %  caught by day 7 %  caught by day 14 %  caught by day 21 %  caught by day 28 %  caught by day 35 %  caught by day 42 %  caught by day 49 %  caught by day 56 %  caught by day 63 %  caught by day 70 %  caught by day 77 %  caught by day 84 %  asked before day 7 (never catchable) %
+     1.0      2960     18.45               2.87                3.92                4.90                7.50                9.02                9.76               10.61               12.74               14.86               15.74               16.79               18.45                                    2.06
+     2.0      2960     28.92               4.73                6.22                7.77               11.76               14.80               16.05               17.53               20.41               23.89               25.41               26.86               28.92                                    2.06
+     5.0      2960     44.05              10.68               12.64               14.73               20.14               24.93               26.59               28.51               32.16               37.13               39.29               41.55               44.05                                    2.06
+    10.0      2960     55.51              18.95               21.28               23.61               29.26               35.17               36.82               39.22               43.07               48.41               50.91               53.28               55.51                                    2.06
+    20.0      2960     67.03              31.72               33.99               36.35               42.03               48.38               50.03               52.74               56.11               61.11               63.28               65.24               67.03                                    2.06
+
+How many days before asking they were first caught (share of all churners):
+ share %  caught 45+ days before asking %  caught 30-44 days before %  caught 15-29 days before %  caught under 15 days before %  never caught %
+     1.0                             3.65                        2.26                        3.51                           9.02           81.55
+     2.0                             6.49                        3.68                        6.42                          12.33           71.08
+     5.0                            13.55                        5.17                        9.43                          15.91           55.95
+    10.0                            21.45                        6.49                       11.22                          16.35           44.49
+    20.0                            32.26                        7.30                       11.93                          15.54           32.97
+
+Caught by when they left:
+share %              1.0    2.0    5.0    10.0   20.0
+when they left                                       
+left on days 0-45   19.65  28.60  36.67  44.91  55.26
+left on days 46-80  19.39  30.02  46.17  57.82  68.79
+left on days 81-90  16.97  28.01  45.47  58.24  70.84
+
+Per customer (flagged at any checkpoint before asking):
+ share %  customers flagged  churners caught  precision %  recall %  accuracy %
+     1.0                885              546        61.69     18.45       84.81
+     2.0               1519              856        56.35     28.92       84.74
+     5.0               2857             1304        45.64     44.05       82.30
+    10.0               4489             1643        36.60     55.51       77.04
+    20.0               6904             1984        28.74     67.03       67.48
+
+######## model: #  MLFLOW: log this run
+MLflow logging skipped (KeyError: 'caught by day 30 %'); the results above are unaffected
+
+######## model: #  SUMMARY CHART
+
+[model notebook done in 52s]
+
+======== SUMMARY v90w | grid [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84] | cohort 2026-07-01 2026-07-31
+sanity: {'PASS': 13}
+PR-AUC                  0.307
+within-day PR-AUC       0.308
+ROC-AUC                 0.723
+top 5% precision %     44.785
+top 5% recall %        17.481
+top 5% accuracy %      86.663
+top 10% precision %    35.933
+top 10% recall %       28.045
+top 10% accuracy %     84.371
+top 1% precision %     61.188
+top 1% recall %         4.775
+top 2% precision %     56.762
+top 2% recall %         8.864
+top 20% precision %    28.262
+top 20% recall %       44.119
+top 1% accuracy %      87.408
+top 2% accuracy %      87.454
+top 20% accuracy %     78.489
+FOLDS logistic regression: within-day better on 4/4, PR-AUC better on 4/4
+FOLDS gradient boosting: within-day better on 4/4, PR-AUC better on 4/4
+NO-HARM vs v11.1 (current minus reference):
+                     PR-AUC  within-day PR-AUC  ROC-AUC  top 5% precision %  top 5% recall %  top 5% accuracy %  top 10% precision %  top 10% recall %  top 10% accuracy %  top 1% precision %  top 1% recall %  top 2% precision %  top 2% recall %  top 20% precision %  top 20% recall %  top 1% accuracy %  top 2% accuracy %  top 20% accuracy %
+model                                                                                                                                                                                                                                                                                                                                                
+logistic regression  0.0214             0.0186   0.0212              1.7002           0.6583             0.1700               2.1392            1.6561              0.4278              1.4051           0.1066              1.5861           0.2416               2.1792            3.3809             0.0281             0.0635              0.8717
+gradient boosting    0.0100             0.0105   0.0118              2.1080           0.8179             0.2108               1.9747            1.5487              0.3949             -2.4533          -0.1929              0.9506           0.1463               1.3940            2.1876            -0.0491             0.0380              0.5576
+[product mix] rows with any non-zero value: mix_appliance_items 54.41%, mix_mattress_bed_items 34.74%, mix_categories 100.00%, mix_furniture_only 45.59%, cat_bed 30.35%, cat_chest_of_drawer 2.03%, cat_dining 5.66%, cat_drink_prime 6.79%, cat_livpure_water_purifier 10.46%, cat_mattress 28.21%, cat_microwave 2.77%, cat_office 20.62%, cat_prelam_products 2.32%, cat_recliner 2.09%, cat_refrigerator 34.84%, cat_shoe_rack 2.51%, cat_sofa 18.12%, cat_tv 4.50%, cat_table 29.22%, cat_wardrobe 15.94%, cat_washing_machine 34.15%, cat_other 1.68%
+saved dyn_v90w.pkl
