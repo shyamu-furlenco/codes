@@ -154,6 +154,28 @@ for nb_, old_w in ((m, '| window {WINDOW} days ({WINDOW_NOTE}) |'), (o, '| windo
         '| " + (f"label: asks to return between the checkpoint and day {CHURN_DAYS}" if LABEL_TO_HORIZON else "' + old_w[2:-2].replace("{", "{{").replace("}", "}}").replace("{{WINDOW}}", '" + str(WINDOW) + "').replace("{{WINDOW_NOTE}}", '" + WINDOW_NOTE + "') + '") + f" |')
 json.dump(m, open("out90/churn_90d_model.ipynb", "w"), indent=1); json.dump(o, open("out90/churn_90d_oot_test.ipynb", "w"), indent=1)
 
+# ---- cohort funnel by days before asking (user definition 17-Dec: flagged at least 30 / 45 days before the return request) ----
+rep(m, "#  4. RESULTS", '    fc = set(fl["user_id"]); tp = len(first);',
+    '    funnel_rows.append({"share %": 100 * sh, "joined": n_cust, "churned within 90 days": n_ch, "caught before asking": len(first),\n'
+    '                        "caught 30+ days before asking": int((notice >= 30).sum()), "caught 45+ days before asking": int((notice >= 45).sum()),\n'
+    '                        "caught % of churners": round(100 * len(first) / n_ch, 2), "30+ days % of churners": round(100 * (notice >= 30).sum() / n_ch, 2),\n'
+    '                        "45+ days % of churners": round(100 * (notice >= 45).sum() / n_ch, 2)})\n'
+    '    fc = set(fl["user_id"]); tp = len(first);')
+rep(m, "#  4. RESULTS", 'cp_rows, cum_rows, lead_rows, left_rows, cust_rows = [], [], [], [], []', 'cp_rows, cum_rows, lead_rows, left_rows, cust_rows, funnel_rows = [], [], [], [], [], []')
+rep(m, "#  4. RESULTS", 'CATCH_CHECKPOINT, CATCH_CUM, CATCH_LEAD, CATCH_LEFT, CATCH_CUSTOMER = (pd.DataFrame(r_) for r_ in (cp_rows, cum_rows, lead_rows, left_rows, cust_rows))\n',
+    'CATCH_CHECKPOINT, CATCH_CUM, CATCH_LEAD, CATCH_LEFT, CATCH_CUSTOMER, CATCH_FUNNEL = (pd.DataFrame(r_) for r_ in (cp_rows, cum_rows, lead_rows, left_rows, cust_rows, funnel_rows))\n')
+rep(m, "#  4. RESULTS", 'print(f"\\nEARLY CATCH ({BEST}, out-of-fold, joining months {REPORT_MONTHS or \'all\'}): {n_ch:,} customers asked to return within {CHURN_DAYS} days, of {n_cust:,}")\n',
+    'print(f"\\nEARLY CATCH ({BEST}, out-of-fold, joining months {REPORT_MONTHS or \'all\'}): {n_ch:,} customers asked to return within {CHURN_DAYS} days, of {n_cust:,}")\n'
+    'print("\\nCOHORT FUNNEL: joined -> churned within 90 days -> caught before asking -> caught 30+ days before asking -> caught 45+ days before asking")\n'
+    'print("(days before asking = request day minus the first checkpoint the customer was flagged on: the time the team has to act; e.g. asked on day 85, flagged on day 45 = 40 days)")\n'
+    'print(CATCH_FUNNEL.to_string(index=False))\n')
+rep(m, "#  MLFLOW: log this run", '"early_catch_by_when_left": CATCH_LEFT, "early_catch_per_customer": CATCH_CUSTOMER}.items():',
+    '"early_catch_by_when_left": CATCH_LEFT, "early_catch_per_customer": CATCH_CUSTOMER, "cohort_funnel": CATCH_FUNNEL}.items():')
+rep(m, "#  MLFLOW: log this run", '"customer_pr_auc": float(CUSTOMER_PR_AUC), "customer_roc_auc": float(CUSTOMER_ROC_AUC)})',
+    '"customer_pr_auc": float(CUSTOMER_PR_AUC), "customer_roc_auc": float(CUSTOMER_ROC_AUC),\n'
+    '                                "catch10_45plus_days_early_pct": float(CATCH_FUNNEL.set_index("share %").loc[10.0, "45+ days % of churners"])})')
+json.dump(m, open("out90/churn_90d_model.ipynb", "w"), indent=1)
+
 c = load("checks"); rename(c); rep(c, "fig.suptitle(", 'churn request in the next window"', 'churn request ' + 'by day {CHURN_DAYS}"' if False else 'churn request in the label window"'); json.dump(c, open("out90/churn_90d_checks.ipynb", "w"), indent=1)
 h = load("history"); rename(h, code_only=True)
 t = src(h, 2); k_ = t.index("| v20 | 17-Dec |"); e_ = t.index("\n", k_)

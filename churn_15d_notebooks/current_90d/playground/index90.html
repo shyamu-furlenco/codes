@@ -97,13 +97,13 @@
     <div class="cp" style="gap: var(--cds-gap-lg)">
       <section class="cp-card" id="cohort-card" data-embeddable>
         <h2>July cohort at a glance</h2>
-        <p class="cp-sub">Everyone who joined in July 2026, how many churned (asked to return everything) within 90 days, and how many of those the model flagged before they asked: at any checkpoint, within 45 days of joining (flagged on day 15, 30 or 45) and within 30 days of joining (flagged on day 15 or 30). For example, a churner first flagged on day 45 counts in "within 45 days" but not "within 30 days". The model checks customers on days 15, 30, 45, 60 and 75 and flags the riskiest <span data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</span>% at each one; change the share at the top. Hover a step for detail.</p>
+        <p class="cp-sub">Everyone who joined in July 2026, how many churned (asked to return everything) within 90 days, and how many of those the model flagged before they asked, and how far ahead: at least 30 days and at least 45 days before their return request. Days before asking = the day they asked to return minus the first day the model flagged them, which is the time the team has to act. For example, asked on day 85 and flagged on day 45 = 40 days: counted in "30+ days" but not "45+ days". Flags happen on the checkpoint days (15, 30, 45, 60, 75). The model checks customers on days 15, 30, 45, 60 and 75 and flags the riskiest <span data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</span>% at each one; change the share at the top. Hover a step for detail.</p>
         <div class="cp-tiles">
           <div class="cp-card cp-tile" id="g-tile-joined" data-embeddable><div class="cp-k">Joined in July 2026</div><div class="cp-v" data-draw="g-joined" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-joined" data-source="cohort_funnel">—</div></div>
           <div class="cp-card cp-tile" id="g-tile-churned" data-embeddable><div class="cp-k">Churned within 90 days</div><div class="cp-v" data-draw="g-churned" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-churned" data-source="cohort_funnel">—</div></div>
           <div class="cp-card cp-tile" id="g-tile-caught" data-embeddable><div class="cp-k">Caught by the model</div><div class="cp-v" data-draw="g-caught" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-caught" data-source="cohort_funnel">—</div></div>
-          <div class="cp-card cp-tile" id="g-tile-by45" data-embeddable><div class="cp-k">Caught within 45 days of joining</div><div class="cp-v" data-draw="g-by45" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-by45" data-source="cohort_funnel">—</div></div>
-          <div class="cp-card cp-tile" id="g-tile-by30" data-embeddable><div class="cp-k">Caught within 30 days of joining</div><div class="cp-v" data-draw="g-by30" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-by30" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-early30" data-embeddable><div class="cp-k">Flagged 30+ days before asking</div><div class="cp-v" data-draw="g-early30" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-early30" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-early45" data-embeddable><div class="cp-k">Flagged 45+ days before asking</div><div class="cp-v" data-draw="g-early45" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-early45" data-source="cohort_funnel">—</div></div>
         </div>
         <div class="cp-funnel" data-draw="cohort-funnel" data-source="cohort_funnel" id="cohort-funnel" style="margin-top: var(--cds-gap-md)"></div>
         <p class="cp-sub">Bar widths from "Churned within 90 days" down are to scale with churners; the first bar (all joiners) is not, so the steps stay readable.</p>
@@ -136,7 +136,7 @@
         <p class="cp-sub">Per customer: a customer counts once if flagged on any checkpoint before asking. Calls = flags summed over the five checkpoints. Accuracy is next to "always say no churn" (about 84% per customer), so read it only as up or down. Follows the focus filter.</p>
         <div class="cp-tablewrap">
           <table class="cp-table" data-source="share_table" data-row-key="share_pct" id="share-table">
-            <thead><tr><th class="l" data-field="share_pct">Riskiest share</th><th data-field="calls">Calls</th><th data-field="flagged">Customers flagged</th><th data-field="caught">Leavers caught</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="accuracy_pct">Accuracy %</th><th data-field="by45_pct">Caught within 45 days of joining %</th><th data-field="by30_pct">Caught within 30 days of joining %</th></tr></thead>
+            <thead><tr><th class="l" data-field="share_pct">Riskiest share</th><th data-field="calls">Calls</th><th data-field="flagged">Customers flagged</th><th data-field="caught">Leavers caught</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="accuracy_pct">Accuracy %</th><th data-field="early30_pct">Flagged 30+ days before asking %</th><th data-field="early45_pct">Flagged 45+ days before asking %</th></tr></thead>
             <tbody data-draw="share-table"></tbody>
           </table>
         </div>
@@ -252,7 +252,7 @@
 
       <article class="cp-slide" id="slide-cohort" data-embeddable>
         <p class="cp-eyebrow">2 · The July cohort</p>
-        <h2>Of <span data-draw="g-churned" data-source="cohort_funnel">—</span> customers who churned within 90 days, we caught <span data-draw="g-caught" data-source="cohort_funnel">—</span>, <span data-draw="g-by30" data-source="cohort_funnel">—</span> of them within 30 days of joining</h2>
+        <h2>Of <span data-draw="g-churned" data-source="cohort_funnel">—</span> customers who churned within 90 days, we caught <span data-draw="g-caught" data-source="cohort_funnel">—</span>, <span data-draw="g-early30" data-source="cohort_funnel">—</span> of them at least 30 days before they asked</h2>
         <div class="cp-funnel" data-draw="cohort-funnel" data-source="cohort_funnel"></div>
       </article>
 
@@ -264,8 +264,8 @@
 
       <article class="cp-slide" id="slide-early" data-embeddable>
         <p class="cp-eyebrow">4 · How early</p>
-        <h2><span data-draw="s-d30" data-source="cohort_funnel">—</span>% of leavers are flagged within 30 days of joining, and <span data-draw="s-d45" data-source="cohort_funnel">—</span>% within 45 days</h2>
-        <div class="cp-chart" data-draw="catch-day" data-source="caught_by_day"></div>
+        <h2><span data-draw="s-d30" data-source="cohort_funnel">—</span>% of leavers are flagged at least 30 days before they ask, and <span data-draw="s-d45" data-source="cohort_funnel">—</span>% at least 45 days before</h2>
+        <div class="cp-chart" data-draw="notice" data-source="notice"></div>
         <p data-read lang="en">Most 90-day leavers ask near the end of the 3-month lock-in (median day <span data-draw="s-median" data-source="timing" data-field="median_day" data-row="0">—</span>), so an early flag gives the team weeks, not days, to act.</p>
       </article>
 
@@ -492,40 +492,41 @@ dash.calc('caught_by_day', {
 });
 
 dash.calc('share_table', {
-  inputs: ['customers'], title: 'Scores at every call share', description: 'Per customer: calls, flagged, caught, precision, recall, accuracy, and caught within 45 / 30 days of joining, for the riskiest 1, 2, 5, 10 and 20% at each checkpoint.',
+  inputs: ['customers'], title: 'Scores at every call share', description: 'Per customer: calls, flagged, caught, precision, recall, accuracy, and flagged 30+ / 45+ days before asking, for the riskiest 1, 2, 5, 10 and 20% at each checkpoint.',
   fn: (customers) => {
     const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
     const days = [15, 30, 45, 60, 75], nL = rows.filter((r) => Number(r.leaver) === 1).length;
     return [1, 2, 5, 10, 20].map((share) => {
-      let calls = 0, flagged = 0, caught = 0, by45 = 0, by30 = 0;
+      let calls = 0, flagged = 0, caught = 0, early45 = 0, early30 = 0;
       for (const r of rows) {
         const l = Number(r.leaver) === 1, sd = days.filter((d) => r[`pct_d${d}`] != null && (!l || d <= Number(r.leave_day)) && Number(r[`pct_d${d}`]) <= share);
         calls += sd.length; if (!sd.length) continue; flagged++;
-        if (l) { caught++; if (sd[0] <= 45) by45++; if (sd[0] <= 30) by30++; }
+        if (l) { caught++; const g = Number(r.leave_day) - sd[0]; if (g >= 30) early30++; if (g >= 45) early45++; }
       }
       const tn = rows.length - flagged - (nL - caught);
       return {share_pct: share, calls, flagged, caught, precision_pct: flagged ? Math.round(1000 * caught / flagged) / 10 : 0, recall_pct: nL ? Math.round(1000 * caught / nL) / 10 : 0,
-        accuracy_pct: rows.length ? Math.round(1000 * (caught + tn) / rows.length) / 10 : 0, by45_pct: nL ? Math.round(1000 * by45 / nL) / 10 : 0, by30_pct: nL ? Math.round(1000 * by30 / nL) / 10 : 0};
+        accuracy_pct: rows.length ? Math.round(1000 * (caught + tn) / rows.length) / 10 : 0, early30_pct: nL ? Math.round(1000 * early30 / nL) / 10 : 0, early45_pct: nL ? Math.round(1000 * early45 / nL) / 10 : 0};
     });
   }
 });
 
 dash.calc('cohort_funnel', {
-  inputs: ['customers'], title: 'July cohort funnel: joined, churned within 90 days, caught, caught within 45 days of joining, caught within 30 days of joining',
-  description: 'Joiners of the month, those who asked to return within 90 days, and those the model flagged before they asked: at any checkpoint, on a checkpoint within 45 days of joining (day 15, 30 or 45), and within 30 days of joining (day 15 or 30).',
+  inputs: ['customers'], title: 'July cohort funnel: joined, churned within 90 days, caught, caught 30+ days before asking, caught 45+ days before asking',
+  description: 'Joiners of the month, those who asked to return within 90 days, and those the model flagged at least 30 / 45 days before they asked (request day minus the first checkpoint they were flagged on = the time the team has to act).',
   fn: (customers) => {
     const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
     const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75], L = rows.filter((r) => Number(r.leaver) === 1);
     const first = L.map((r) => days.find((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day) && Number(r[`pct_d${d}`]) <= share) ?? null);
-    // first = first checkpoint (days after joining) the churner was flagged on, before asking
-    const caught = first.filter((f) => f != null).length, by45 = first.filter((f) => f != null && f <= 45).length, by30 = first.filter((f) => f != null && f <= 30).length;
+    // days before asking = request day - first checkpoint flagged on (the earliest flag gives the most time to act)
+    const lead = first.map((f, i) => (f == null ? null : Number(L[i].leave_day) - f));
+    const caught = lead.filter((g) => g != null).length, e30 = lead.filter((g) => g != null && g >= 30).length, e45 = lead.filter((g) => g != null && g >= 45).length;
     const pc = (n, d) => (d ? Math.round(1000 * n / d) / 10 : 0);
     const steps = [
       ['joined', 'Joined in July 2026', rows.length, null, '', ''],
       ['churned', 'Churned within 90 days', L.length, pc(L.length, rows.length), 'of joiners', 'did not ask to return within 90 days'],
       ['caught', 'Caught by the model', caught, pc(caught, L.length), 'of churners', 'never flagged before they asked'],
-      ['by45', 'Caught within 45 days of joining', by45, pc(by45, L.length), 'of churners', 'first flagged on day 60 or 75'],
-      ['by30', 'Caught within 30 days of joining', by30, pc(by30, L.length), 'of churners', 'first flagged on day 45']];
+      ['early30', 'Flagged 30+ days before asking', e30, pc(e30, L.length), 'of churners', 'flagged less than 30 days before they asked'],
+      ['early45', 'Flagged 45+ days before asking', e45, pc(e45, L.length), 'of churners', 'flagged 30 to 44 days before they asked']];
     return steps.map(([key, step, n, lp, lof, why], i) => ({key, step, customers: n, pct_label: lp, pct_of: lof, pct_of_first: pc(n, steps[0][2]),
       pct_of_previous: i ? pc(n, steps[i - 1][2]) : 100, dropped: i ? steps[i - 1][2] - n : 0, why_dropped: why, share_pct: share}));
   }
@@ -669,7 +670,7 @@ const LC = [{key: 'caught', color: dash.colors[0]}, {key: 'missed', color: dash.
 const leaverTip = (d) => [['Leavers', fmt(d.leavers)], ['Caught', fmt(d.caught)], ['Missed', fmt(d.missed)], ['Recall', P(d.recall_pct)]];
 dash.draw('leaver-funnel', (el) => cpFunnel(el, 'leaver_funnel', 'leavers'));
 dash.draw('cohort-funnel', (el) => cpFunnel(el, 'cohort_funnel', 'joiners', {base: 1}));
-for (const key of ['joined', 'churned', 'caught', 'by45', 'by30']) {
+for (const key of ['joined', 'churned', 'caught', 'early30', 'early45']) {
   dash.draw(`g-${key}`, (el) => { const s = dash.data('cohort_funnel'); el.classList.remove('dash-skeleton');
     const r = s.status === 'ok' && s.data ? s.data.find((x) => x.key === key) : null; el.textContent = r ? fmt(r.customers) : '—'; });
   dash.draw(`gp-${key}`, (el) => { const s = dash.data('cohort_funnel'); el.classList.remove('dash-skeleton');
@@ -705,13 +706,13 @@ dash.draw('catch-day', (el) => cpHBars(el, 'caught_by_day', 'checkpoint', [{key:
   (d) => `${fmt(d.caught)} (${P(d.caught_pct)} of leavers)`,
   (d) => [['Leavers caught so far', fmt(d.caught)], ['Share of all leavers', P(d.caught_pct)], [`Already asked before day ${d.day}`, fmt(d.asked_before)], ['Leavers within 90 days', fmt(d.leavers)]],
   (d) => 'Caught = flagged on a checkpoint up to this day, before asking.'));
-dash.draw('share-table', (tb) => fillTable(tb, 'share_table', [['share_pct'], ['calls'], ['flagged'], ['caught'], ['precision_pct', 'pct'], ['recall_pct', 'pct'], ['accuracy_pct', 'pct'], ['by45_pct', 'pct'], ['by30_pct', 'pct']], 10));
+dash.draw('share-table', (tb) => fillTable(tb, 'share_table', [['share_pct'], ['calls'], ['flagged'], ['caught'], ['precision_pct', 'pct'], ['recall_pct', 'pct'], ['accuracy_pct', 'pct'], ['early30_pct', 'pct'], ['early45_pct', 'pct']], 10));
 const pickPct = (name, src, test, f) => dash.draw(name, (el) => {
   const s = dash.data(src); el.classList.remove('dash-skeleton');
   const r = s.status === 'ok' && s.data ? s.data.find(test) : null; el.textContent = r ? d3.format('.1f')(r[f]).replace(/\.0$/, '') : '—';
 });
-pickPct('s-d30', 'cohort_funnel', (r) => r.key === 'by30', 'pct_label');
-pickPct('s-d45', 'cohort_funnel', (r) => r.key === 'by45', 'pct_label');
+pickPct('s-d30', 'cohort_funnel', (r) => r.key === 'early30', 'pct_label');
+pickPct('s-d45', 'cohort_funnel', (r) => r.key === 'early45', 'pct_label');
 dash.draw('seg-table', (tb) => fillTable(tb, 'segments', [['segment', 'l'], ['customers'], ['leavers'], ['leave_rate_pct', 'pct'], ['caught'], ['missed'], ['recall_pct', 'pct'], ['flagged'], ['false_alarms'], ['precision_pct', 'pct']], 1000));
 const EXPLORER_LIMIT = 300;
 dash.draw('explorer', (tb) => fillTable(tb, 'explorer', [['customer'], ['status', 'l'], ['leave_day'], ['warn_day'], ['first_flag_day'], ['best_rank_pct', 'pct2'], ['reason', 'l'], ['platform', 'l'], ['city', 'l'], ['basket', 'l'], ['rent', 'l'], ['later', 'l']], EXPLORER_LIMIT));
