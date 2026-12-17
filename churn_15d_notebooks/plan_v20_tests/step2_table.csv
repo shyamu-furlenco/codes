@@ -1,0 +1,17 @@
+group,model,top10 better /12,top10 gain,top5 gain,top20 gain,top1 gain,top2 gain,cust top10 gain,PR-AUC gain,OOT top10 gain,pass
+G1 product mix at joining,logistic regression,9,0.103,-0.025,0.108,-0.65,0.08,0.45,0.0051,0.224,True
+G1 product mix at joining,gradient boosting,10,0.119,0.138,0.058,0.59,-0.02,0.8,0.0048,0.157,True
+G2 category item counts,logistic regression,11,0.147,0.037,0.099,-0.62,0.06,0.45,-0.0002,0.269,True
+G2 category item counts,gradient boosting,9,0.116,0.119,0.033,0.28,0.11,0.86,0.0035,0.179,True
+G4 order-system lifecycle events,logistic regression,8,0.041,0.012,0.033,-0.16,0.14,0.04,0.0107,0.09,False
+G4 order-system lifecycle events,gradient boosting,5,0.01,0.013,0.008,0.72,0.19,-0.13,0.01,0.011,False
+G5 address/map and autopay-cancel screens,logistic regression,3,0.012,0.031,0.019,0.09,0.02,0.07,0.0008,-0.011,False
+G5 address/map and autopay-cancel screens,gradient boosting,6,0.028,0.019,-0.003,-0.06,-0.06,0.13,-0.0013,0.09,False
+"G6 commitment (add-ons, payment, renewal success, review)",logistic regression,3,-0.0,0.05,0.005,-0.25,-0.05,0.07,0.0032,-0.022,False
+"G6 commitment (add-ons, payment, renewal success, review)",gradient boosting,2,-0.009,0.032,0.02,0.09,-0.08,-0.03,0.0032,0.0,False
+null 0,logistic regression,4,0.006,-0.019,0.003,-0.5,0.02,-0.1,-0.0005,0.011,False
+null 0,gradient boosting,6,0.003,-0.044,0.001,0.19,0.02,-0.14,0.0004,-0.011,False
+null 1,logistic regression,5,0.009,-0.038,-0.005,-0.06,-0.09,-0.01,-0.0007,-0.011,False
+null 1,gradient boosting,1,-0.041,0.031,-0.009,0.16,-0.03,-0.1,0.0013,0.022,False
+null 2,logistic regression,3,0.0,-0.038,-0.008,0.13,0.03,-0.05,0.0001,-0.011,False
+null 2,gradient boosting,3,-0.022,-0.019,-0.003,0.09,0.03,-0.06,0.0003,-0.022,False
