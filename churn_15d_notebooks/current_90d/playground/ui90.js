@@ -65,13 +65,14 @@ const showTip = (tip, el, ev, title, rows, note) => {
 const msgIn = (el, t) => { const m = document.createElement('div'); m.className = 'cp-msg'; m.textContent = t; el.append(m); };
 
 // funnel: one tapering band per step, width proportional to the first step, drop-off and reason on the right
-window.cpFunnel = (el, src, firstLabel) => {
+window.cpFunnel = (el, src, firstLabel, opts = {}) => {
   const res = dash.data(src); el.replaceChildren();
   if (res.status === 'error') return msgIn(el, 'This funnel could not load its data.');
   if (res.status !== 'ok' || !res.data || !res.data.length) return msgIn(el, '—');
   const rows = res.data, W = Math.max(el.clientWidth, 300), narrow = W < 560, noteW = narrow ? 0 : Math.min(W * 0.36, 280);
   const fw = W - noteW - (narrow ? 0 : 16), stepH = narrow ? 64 : 58, gap = 4, H = rows.length * (stepH + gap);
-  const v0 = rows[0].customers || 1, minW = fw * 0.12, wOf = (v) => Math.max(minW, fw * v / v0), cx = fw / 2;
+  const base = opts.base || 0, v0 = rows[base].customers || 1, minW = fw * 0.12, cx = fw / 2;
+  const wOf = (v, i) => (i < base ? fw : Math.max(minW, fw * (base ? 0.8 : 1) * v / v0));
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
     .attr('aria-label', `${el.closest('section, article')?.querySelector('h2')?.textContent ?? 'Funnel'}: ${rows.map((r) => `${r.step} ${r.customers}`).join(', ')}`);
   const tip = tipBox(el);
@@ -79,13 +80,13 @@ window.cpFunnel = (el, src, firstLabel) => {
     const t = svg.append('text'); for (const w of words) { t.text(line ? `${line} ${w}` : w); if (t.node().getComputedTextLength() > width && line) { lines.push(line); line = w; } else line = line ? `${line} ${w}` : w; }
     if (line) lines.push(line); t.remove(); return lines; };
   rows.forEach((d, i) => {
-    const y = i * (stepH + gap), wt = wOf(d.customers), wb = i < rows.length - 1 ? wOf(rows[i + 1].customers) : wt * 0.92;
+    const y = i * (stepH + gap), wt = wOf(d.customers, i), wb = i < rows.length - 1 ? wOf(rows[i + 1].customers, i + 1) : wt * 0.92;
     const g = svg.append('g');
     g.append('path').attr('d', `M${cx - wt / 2},${y} L${cx + wt / 2},${y} L${cx + wb / 2},${y + stepH} L${cx - wb / 2},${y + stepH} Z`)
       .style('fill', dash.colors[i === rows.length - 1 ? 0 : 0]).style('fill-opacity', String(0.12 + 0.5 * (i / Math.max(1, rows.length - 1))))
       .style('stroke', dash.colors[0]).style('stroke-width', '1');
     g.append('text').attr('class', 'cp-fv').attr('x', cx).attr('y', y + stepH / 2 - 6).attr('text-anchor', 'middle')
-      .text(i === 0 ? fmt(d.customers) : `${fmt(d.customers)}  ·  ${P(d.pct_of_first)} of ${firstLabel}`);
+      .text(i === 0 ? fmt(d.customers) : d.pct_label != null ? `${fmt(d.customers)}  ·  ${P(d.pct_label)} ${d.pct_of}` : `${fmt(d.customers)}  ·  ${P(d.pct_of_first)} of ${firstLabel}`);
     g.append('text').attr('class', 'cp-fl').attr('x', cx).attr('y', y + stepH / 2 + 12).attr('text-anchor', 'middle').text(d.step);
     if (i > 0 && d.dropped > 0) {
       if (!narrow) {
@@ -93,12 +94,12 @@ window.cpFunnel = (el, src, firstLabel) => {
         const ls = wrap(lines[0], noteW - 8), ny = y - gap / 2 - (ls.length - 1) * 7;
         const t = g.append('text').attr('class', 'cp-fd').attr('x', fw + 16).attr('y', ny).attr('dy', '0.35em');
         ls.forEach((l, j) => t.append('tspan').attr('x', fw + 16).attr('dy', j ? '1.2em' : '0.35em').text(l));
-        g.append('line').attr('x1', cx + Math.max(wt, wOf(rows[i - 1].customers)) / 2 + 4).attr('x2', fw + 10).attr('y1', y - gap / 2).attr('y2', y - gap / 2)
+        g.append('line').attr('x1', cx + Math.max(wt, wOf(rows[i - 1].customers, i - 1)) / 2 + 4).attr('x2', fw + 10).attr('y1', y - gap / 2).attr('y2', y - gap / 2)
           .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
       }
     }
     g.append('rect').attr('x', 0).attr('y', y).attr('width', W).attr('height', stepH).style('fill', 'transparent')
-      .on('mousemove', (ev) => showTip(tip, el, ev, d.step, [['Customers', fmt(d.customers)], [`Share of ${firstLabel}`, P(d.pct_of_first)], ['Share of the step before', P(d.pct_of_previous)], ['Dropped at this step', fmt(d.dropped)]],
+      .on('mousemove', (ev) => showTip(tip, el, ev, d.step, [['Customers', fmt(d.customers)], ...(d.pct_label != null ? [[`Share ${d.pct_of}`, P(d.pct_label)]] : []), [`Share of ${firstLabel}`, P(d.pct_of_first)], ['Share of the step before', P(d.pct_of_previous)], ['Dropped at this step', fmt(d.dropped)]],
         i > 0 && d.dropped ? `Dropped: ${d.why_dropped}.` : ''))
       .on('mouseleave', () => tip.attr('hidden', true));
   });
@@ -132,6 +133,14 @@ window.cpHBars = (el, src, cat, parts, right, tipRows, note) => {
 const LC = [{key: 'caught', color: dash.colors[0]}, {key: 'missed', color: dash.colors[1]}];
 const leaverTip = (d) => [['Leavers', fmt(d.leavers)], ['Caught', fmt(d.caught)], ['Missed', fmt(d.missed)], ['Recall', P(d.recall_pct)]];
 dash.draw('leaver-funnel', (el) => cpFunnel(el, 'leaver_funnel', 'leavers'));
+dash.draw('cohort-funnel', (el) => cpFunnel(el, 'cohort_funnel', 'joiners', {base: 1}));
+for (const key of ['joined', 'churned', 'caught', 'by45', 'by30']) {
+  dash.draw(`g-${key}`, (el) => { const s = dash.data('cohort_funnel'); el.classList.remove('dash-skeleton');
+    const r = s.status === 'ok' && s.data ? s.data.find((x) => x.key === key) : null; el.textContent = r ? fmt(r.customers) : '—'; });
+  dash.draw(`gp-${key}`, (el) => { const s = dash.data('cohort_funnel'); el.classList.remove('dash-skeleton');
+    const r = s.status === 'ok' && s.data ? s.data.find((x) => x.key === key) : null;
+    el.textContent = !r ? '—' : r.pct_label == null ? 'new rental customers' : `${P(r.pct_label)} ${r.pct_of}`; });
+}
 dash.draw('flag-funnel', (el) => cpFunnel(el, 'flagged_funnel', 'flagged'));
 dash.draw('leaver-outcome', (el) => cpHBars(el, 'leaver_outcome', 'status', [{key: 'customers', color: (d) => (d.status === 'Caught' ? dash.colors[0] : dash.colors[1])}],
   (d) => `${fmt(d.customers)} (${P(d.share_pct)})`, (d) => [['Leavers', fmt(d.customers)], ['Share of all leavers', P(d.share_pct)]]));

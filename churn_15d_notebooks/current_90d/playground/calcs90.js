@@ -189,3 +189,23 @@ dash.calc('share_table', {
     });
   }
 });
+
+dash.calc('cohort_funnel', {
+  inputs: ['customers'], title: 'July cohort funnel: joined, churned within 90 days, caught, caught by day 45, caught by day 30',
+  description: 'Joiners of the month, those who asked to return within 90 days, and those the model flagged before they asked: at any checkpoint, by day 45 and by day 30.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75], L = rows.filter((r) => Number(r.leaver) === 1);
+    const first = L.map((r) => days.find((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day) && Number(r[`pct_d${d}`]) <= share) ?? null);
+    const caught = first.filter((f) => f != null).length, by45 = first.filter((f) => f != null && f <= 45).length, by30 = first.filter((f) => f != null && f <= 30).length;
+    const pc = (n, d) => (d ? Math.round(1000 * n / d) / 10 : 0);
+    const steps = [
+      ['joined', 'Joined in July 2026', rows.length, null, '', ''],
+      ['churned', 'Churned within 90 days', L.length, pc(L.length, rows.length), 'of joiners', 'did not ask to return within 90 days'],
+      ['caught', 'Caught by the model', caught, pc(caught, L.length), 'of churners', 'never flagged before they asked'],
+      ['by45', 'Caught by day 45', by45, pc(by45, L.length), 'of churners', 'first flagged on day 60 or 75'],
+      ['by30', 'Caught by day 30', by30, pc(by30, L.length), 'of churners', 'first flagged on day 45']];
+    return steps.map(([key, step, n, lp, lof, why], i) => ({key, step, customers: n, pct_label: lp, pct_of: lof, pct_of_first: pc(n, steps[0][2]),
+      pct_of_previous: i ? pc(n, steps[i - 1][2]) : 100, dropped: i ? steps[i - 1][2] - n : 0, why_dropped: why, share_pct: share}));
+  }
+});

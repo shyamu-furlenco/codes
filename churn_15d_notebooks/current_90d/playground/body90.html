@@ -30,6 +30,20 @@
 
   <section class="cp-section" id="explore" role="tabpanel" aria-labelledby="tab-explore">
     <div class="cp" style="gap: var(--cds-gap-lg)">
+      <section class="cp-card" id="cohort-card" data-embeddable>
+        <h2>July cohort at a glance</h2>
+        <p class="cp-sub">Everyone who joined in July 2026, how many churned (asked to return everything) within 90 days, and how many of those the model flagged before they asked: at any checkpoint, by day 45 and by day 30. The model checks customers on days 15, 30, 45, 60 and 75 and flags the riskiest <span data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</span>% at each one; change the share at the top. Hover a step for detail.</p>
+        <div class="cp-tiles">
+          <div class="cp-card cp-tile" id="g-tile-joined" data-embeddable><div class="cp-k">Joined in July 2026</div><div class="cp-v" data-draw="g-joined" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-joined" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-churned" data-embeddable><div class="cp-k">Churned within 90 days</div><div class="cp-v" data-draw="g-churned" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-churned" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-caught" data-embeddable><div class="cp-k">Caught by the model</div><div class="cp-v" data-draw="g-caught" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-caught" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-by45" data-embeddable><div class="cp-k">Caught by day 45</div><div class="cp-v" data-draw="g-by45" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-by45" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-by30" data-embeddable><div class="cp-k">Caught by day 30</div><div class="cp-v" data-draw="g-by30" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-by30" data-source="cohort_funnel">—</div></div>
+        </div>
+        <div class="cp-funnel" data-draw="cohort-funnel" data-source="cohort_funnel" id="cohort-funnel" style="margin-top: var(--cds-gap-md)"></div>
+        <p class="cp-sub">Bar widths from "Churned within 90 days" down are to scale with churners; the first bar (all joiners) is not, so the steps stay readable.</p>
+      </section>
+
       <div class="cp-tiles" id="tiles">
         <div class="cp-card cp-tile" id="tile-leavers" data-embeddable><div class="cp-k">Leavers by day 90</div><div class="cp-v" data-draw="t-leavers" data-source="kpi" data-field="leavers" data-row="0">—</div><div class="cp-s">asked to return, picked up</div></div>
         <div class="cp-card cp-tile" id="tile-caught" data-embeddable><div class="cp-k">Caught</div><div class="cp-v" data-draw="t-caught" data-source="kpi" data-field="caught" data-row="0">—</div><div class="cp-s">flagged before they asked</div></div>
@@ -171,35 +185,41 @@
         <p data-read lang="en">The model checks every customer still renting on days 15, 30, 45, 60 and 75 after joining, and ranks who is most likely to ask to return before day 90. At each checkpoint the team calls the riskiest <span data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</span>% of active customers.</p>
       </article>
 
+      <article class="cp-slide" id="slide-cohort" data-embeddable>
+        <p class="cp-eyebrow">2 · The July cohort</p>
+        <h2>Of <span data-draw="g-churned" data-source="cohort_funnel">—</span> customers who churned within 90 days, we caught <span data-draw="g-caught" data-source="cohort_funnel">—</span>, and <span data-draw="g-by30" data-source="cohort_funnel">—</span> of them by day 30</h2>
+        <div class="cp-funnel" data-draw="cohort-funnel" data-source="cohort_funnel"></div>
+      </article>
+
       <article class="cp-slide" id="slide-2" data-embeddable>
-        <p class="cp-eyebrow">2 · The funnel</p>
+        <p class="cp-eyebrow">3 · The funnel</p>
         <h2>We reach <span data-draw="k-caught" data-source="kpi" data-field="caught" data-row="0">—</span> of <span data-draw="k-leavers" data-source="kpi" data-field="leavers" data-row="0">—</span> leavers before they ask</h2>
         <div class="cp-funnel" data-draw="leaver-funnel" data-source="leaver_funnel"></div>
       </article>
 
       <article class="cp-slide" id="slide-early" data-embeddable>
-        <p class="cp-eyebrow">3 · How early</p>
+        <p class="cp-eyebrow">4 · How early</p>
         <h2>By day 30 we have reached <span data-draw="s-d30" data-source="caught_by_day">—</span>% of leavers, and <span data-draw="s-early30" data-source="share_table">—</span>% are caught 30 or more days before they ask</h2>
         <div class="cp-chart" data-draw="catch-day" data-source="caught_by_day"></div>
         <p data-read lang="en">Most 90-day leavers ask near the end of the 3-month lock-in (median day <span data-draw="s-median" data-source="timing" data-field="median_day" data-row="0">—</span>), so an early flag gives the team weeks, not days, to act.</p>
       </article>
 
       <article class="cp-slide" id="slide-3" data-embeddable>
-        <p class="cp-eyebrow">4 · Why we miss the rest</p>
+        <p class="cp-eyebrow">5 · Why we miss the rest</p>
         <h2><span data-draw="s-nowarn" data-source="leaver_outcome" data-field="customers" data-where="status=Missed%3A%20no%20warning%20in%20the%20app">—</span> leavers give no warning at all in the app</h2>
         <div class="cp-chart" data-draw="leaver-outcome" data-source="leaver_outcome"></div>
         <p data-read lang="en">Most misses are not a ranking problem. Leavers who never open the return pages, or who open them only after their last checkpoint, leave little the model can see in time. Only <span data-draw="s-close" data-source="missed_closeness" data-field="customers" data-where="gap=Up%20to%202%20times%20the%20list">—</span> missed leavers would be reached by doubling the call list.</p>
       </article>
 
       <article class="cp-slide" id="slide-4" data-embeddable>
-        <p class="cp-eyebrow">5 · Who gets flagged</p>
+        <p class="cp-eyebrow">6 · Who gets flagged</p>
         <h2><span data-draw="k-precision" data-source="kpi" data-field="precision_pct" data-row="0">—</span>% of flagged customers leave within 90 days, and more leave later</h2>
         <div class="cp-funnel" data-draw="flag-funnel" data-source="flagged_funnel"></div>
         <p data-read lang="en">A false alarm is often a leaver who acts after day 90: <span data-draw="s-later" data-source="flagged_funnel" data-field="customers" data-where="step=Left%20at%20any%20time">—</span> of the flagged customers have left by now.</p>
       </article>
 
       <article class="cp-slide" id="slide-5" data-embeddable>
-        <p class="cp-eyebrow">6 · Where the misses are</p>
+        <p class="cp-eyebrow">7 · Where the misses are</p>
         <h2>Leavers who give little or no warning are the hardest to catch</h2>
         <div class="cp-grid2">
           <div><p class="cp-sub">By when they asked to return</p><div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div><div class="cp-chart" data-draw="week" data-source="by_week"></div></div>
@@ -208,7 +228,7 @@
       </article>
 
       <article class="cp-slide" id="slide-6" data-embeddable>
-        <p class="cp-eyebrow">7 · What would close the gap</p>
+        <p class="cp-eyebrow">8 · What would close the gap</p>
         <h2>The next gains come from new signals, not more modelling</h2>
         <ul data-read lang="en">
           <li>Check more often: weekly checkpoints (days 7 to 84) catch 55.5% of leavers instead of 49.6% at the riskiest 10%, at the cost of more calls.</li>
