@@ -32,13 +32,13 @@
     <div class="cp" style="gap: var(--cds-gap-lg)">
       <section class="cp-card" id="cohort-card" data-embeddable>
         <h2>July cohort at a glance</h2>
-        <p class="cp-sub">Everyone who joined in July 2026, how many churned (asked to return everything) within 90 days, and how many of those the model flagged before they asked: at all, at least 30 days before they asked, and at least 45 days before they asked. Days before asking = the day they asked to return minus the first checkpoint they were flagged on (for example, asked on day 82 and first flagged on day 45 = 37 days before, so counted in 30+ but not 45+). The model checks customers on days 15, 30, 45, 60 and 75 and flags the riskiest <span data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</span>% at each one; change the share at the top. Hover a step for detail.</p>
+        <p class="cp-sub">Everyone who joined in July 2026, how many churned (asked to return everything) within 90 days, and how many of those the model flagged before they asked: at any checkpoint, within 45 days of joining (flagged on day 15, 30 or 45) and within 30 days of joining (flagged on day 15 or 30). For example, a churner first flagged on day 45 counts in "within 45 days" but not "within 30 days". The model checks customers on days 15, 30, 45, 60 and 75 and flags the riskiest <span data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</span>% at each one; change the share at the top. Hover a step for detail.</p>
         <div class="cp-tiles">
           <div class="cp-card cp-tile" id="g-tile-joined" data-embeddable><div class="cp-k">Joined in July 2026</div><div class="cp-v" data-draw="g-joined" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-joined" data-source="cohort_funnel">—</div></div>
           <div class="cp-card cp-tile" id="g-tile-churned" data-embeddable><div class="cp-k">Churned within 90 days</div><div class="cp-v" data-draw="g-churned" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-churned" data-source="cohort_funnel">—</div></div>
           <div class="cp-card cp-tile" id="g-tile-caught" data-embeddable><div class="cp-k">Caught by the model</div><div class="cp-v" data-draw="g-caught" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-caught" data-source="cohort_funnel">—</div></div>
-          <div class="cp-card cp-tile" id="g-tile-early30" data-embeddable><div class="cp-k">Caught 30+ days before asking</div><div class="cp-v" data-draw="g-early30" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-early30" data-source="cohort_funnel">—</div></div>
-          <div class="cp-card cp-tile" id="g-tile-early45" data-embeddable><div class="cp-k">Caught 45+ days before asking</div><div class="cp-v" data-draw="g-early45" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-early45" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-by45" data-embeddable><div class="cp-k">Caught within 45 days of joining</div><div class="cp-v" data-draw="g-by45" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-by45" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-by30" data-embeddable><div class="cp-k">Caught within 30 days of joining</div><div class="cp-v" data-draw="g-by30" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-by30" data-source="cohort_funnel">—</div></div>
         </div>
         <div class="cp-funnel" data-draw="cohort-funnel" data-source="cohort_funnel" id="cohort-funnel" style="margin-top: var(--cds-gap-md)"></div>
         <p class="cp-sub">Bar widths from "Churned within 90 days" down are to scale with churners; the first bar (all joiners) is not, so the steps stay readable.</p>
@@ -71,7 +71,7 @@
         <p class="cp-sub">Per customer: a customer counts once if flagged on any checkpoint before asking. Calls = flags summed over the five checkpoints. Accuracy is next to "always say no churn" (about 84% per customer), so read it only as up or down. Follows the focus filter.</p>
         <div class="cp-tablewrap">
           <table class="cp-table" data-source="share_table" data-row-key="share_pct" id="share-table">
-            <thead><tr><th class="l" data-field="share_pct">Riskiest share</th><th data-field="calls">Calls</th><th data-field="flagged">Customers flagged</th><th data-field="caught">Leavers caught</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="accuracy_pct">Accuracy %</th><th data-field="early30_pct">Caught 30+ days before asking %</th><th data-field="early45_pct">Caught 45+ days before asking %</th></tr></thead>
+            <thead><tr><th class="l" data-field="share_pct">Riskiest share</th><th data-field="calls">Calls</th><th data-field="flagged">Customers flagged</th><th data-field="caught">Leavers caught</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="accuracy_pct">Accuracy %</th><th data-field="by45_pct">Caught within 45 days of joining %</th><th data-field="by30_pct">Caught within 30 days of joining %</th></tr></thead>
             <tbody data-draw="share-table"></tbody>
           </table>
         </div>
@@ -187,7 +187,7 @@
 
       <article class="cp-slide" id="slide-cohort" data-embeddable>
         <p class="cp-eyebrow">2 · The July cohort</p>
-        <h2>Of <span data-draw="g-churned" data-source="cohort_funnel">—</span> customers who churned within 90 days, we caught <span data-draw="g-caught" data-source="cohort_funnel">—</span>, <span data-draw="g-early30" data-source="cohort_funnel">—</span> of them at least 30 days before they asked</h2>
+        <h2>Of <span data-draw="g-churned" data-source="cohort_funnel">—</span> customers who churned within 90 days, we caught <span data-draw="g-caught" data-source="cohort_funnel">—</span>, <span data-draw="g-by30" data-source="cohort_funnel">—</span> of them within 30 days of joining</h2>
         <div class="cp-funnel" data-draw="cohort-funnel" data-source="cohort_funnel"></div>
       </article>
 
@@ -199,8 +199,8 @@
 
       <article class="cp-slide" id="slide-early" data-embeddable>
         <p class="cp-eyebrow">4 · How early</p>
-        <h2><span data-draw="s-d30" data-source="cohort_funnel">—</span>% of leavers are flagged 30 or more days before they ask, and <span data-draw="s-d45" data-source="cohort_funnel">—</span>% 45 or more days before</h2>
-        <div class="cp-chart" data-draw="notice" data-source="notice"></div>
+        <h2><span data-draw="s-d30" data-source="cohort_funnel">—</span>% of leavers are flagged within 30 days of joining, and <span data-draw="s-d45" data-source="cohort_funnel">—</span>% within 45 days</h2>
+        <div class="cp-chart" data-draw="catch-day" data-source="caught_by_day"></div>
         <p data-read lang="en">Most 90-day leavers ask near the end of the 3-month lock-in (median day <span data-draw="s-median" data-source="timing" data-field="median_day" data-row="0">—</span>), so an early flag gives the team weeks, not days, to act.</p>
       </article>
 

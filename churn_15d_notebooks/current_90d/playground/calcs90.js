@@ -172,41 +172,40 @@ dash.calc('caught_by_day', {
 });
 
 dash.calc('share_table', {
-  inputs: ['customers'], title: 'Scores at every call share', description: 'Per customer: calls, flagged, caught, precision, recall, accuracy, and caught 30+ / 45+ days before asking, for the riskiest 1, 2, 5, 10 and 20% at each checkpoint.',
+  inputs: ['customers'], title: 'Scores at every call share', description: 'Per customer: calls, flagged, caught, precision, recall, accuracy, and caught within 45 / 30 days of joining, for the riskiest 1, 2, 5, 10 and 20% at each checkpoint.',
   fn: (customers) => {
     const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
     const days = [15, 30, 45, 60, 75], nL = rows.filter((r) => Number(r.leaver) === 1).length;
     return [1, 2, 5, 10, 20].map((share) => {
-      let calls = 0, flagged = 0, caught = 0, early45 = 0, early30 = 0;
+      let calls = 0, flagged = 0, caught = 0, by45 = 0, by30 = 0;
       for (const r of rows) {
         const l = Number(r.leaver) === 1, sd = days.filter((d) => r[`pct_d${d}`] != null && (!l || d <= Number(r.leave_day)) && Number(r[`pct_d${d}`]) <= share);
         calls += sd.length; if (!sd.length) continue; flagged++;
-        if (l) { caught++; const g = Number(r.leave_day) - sd[0]; if (g >= 30) early30++; if (g >= 45) early45++; }
+        if (l) { caught++; if (sd[0] <= 45) by45++; if (sd[0] <= 30) by30++; }
       }
       const tn = rows.length - flagged - (nL - caught);
       return {share_pct: share, calls, flagged, caught, precision_pct: flagged ? Math.round(1000 * caught / flagged) / 10 : 0, recall_pct: nL ? Math.round(1000 * caught / nL) / 10 : 0,
-        accuracy_pct: rows.length ? Math.round(1000 * (caught + tn) / rows.length) / 10 : 0, early45_pct: nL ? Math.round(1000 * early45 / nL) / 10 : 0, early30_pct: nL ? Math.round(1000 * early30 / nL) / 10 : 0};
+        accuracy_pct: rows.length ? Math.round(1000 * (caught + tn) / rows.length) / 10 : 0, by45_pct: nL ? Math.round(1000 * by45 / nL) / 10 : 0, by30_pct: nL ? Math.round(1000 * by30 / nL) / 10 : 0};
     });
   }
 });
 
 dash.calc('cohort_funnel', {
-  inputs: ['customers'], title: 'July cohort funnel: joined, churned within 90 days, caught, caught 30+ days before asking, caught 45+ days before asking',
-  description: 'Joiners of the month, those who asked to return within 90 days, and those the model flagged before they asked: at all, at least 30 days before asking, and at least 45 days before asking (days before asking = request day minus the first checkpoint they were flagged on).',
+  inputs: ['customers'], title: 'July cohort funnel: joined, churned within 90 days, caught, caught within 45 days of joining, caught within 30 days of joining',
+  description: 'Joiners of the month, those who asked to return within 90 days, and those the model flagged before they asked: at any checkpoint, on a checkpoint within 45 days of joining (day 15, 30 or 45), and within 30 days of joining (day 15 or 30).',
   fn: (customers) => {
     const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
     const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75], L = rows.filter((r) => Number(r.leaver) === 1);
     const first = L.map((r) => days.find((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day) && Number(r[`pct_d${d}`]) <= share) ?? null);
-    // lead time = request day - first checkpoint flagged on (the earliest flag gives the most notice)
-    const lead = first.map((f, i) => (f == null ? null : Number(L[i].leave_day) - f));
-    const caught = lead.filter((g) => g != null).length, e30 = lead.filter((g) => g != null && g >= 30).length, e45 = lead.filter((g) => g != null && g >= 45).length;
+    // first = first checkpoint (days after joining) the churner was flagged on, before asking
+    const caught = first.filter((f) => f != null).length, by45 = first.filter((f) => f != null && f <= 45).length, by30 = first.filter((f) => f != null && f <= 30).length;
     const pc = (n, d) => (d ? Math.round(1000 * n / d) / 10 : 0);
     const steps = [
       ['joined', 'Joined in July 2026', rows.length, null, '', ''],
       ['churned', 'Churned within 90 days', L.length, pc(L.length, rows.length), 'of joiners', 'did not ask to return within 90 days'],
       ['caught', 'Caught by the model', caught, pc(caught, L.length), 'of churners', 'never flagged before they asked'],
-      ['early30', 'Caught 30+ days before asking', e30, pc(e30, L.length), 'of churners', 'first flagged less than 30 days before they asked'],
-      ['early45', 'Caught 45+ days before asking', e45, pc(e45, L.length), 'of churners', 'first flagged 30 to 44 days before they asked']];
+      ['by45', 'Caught within 45 days of joining', by45, pc(by45, L.length), 'of churners', 'first flagged on day 60 or 75'],
+      ['by30', 'Caught within 30 days of joining', by30, pc(by30, L.length), 'of churners', 'first flagged on day 45']];
     return steps.map(([key, step, n, lp, lof, why], i) => ({key, step, customers: n, pct_label: lp, pct_of: lof, pct_of_first: pc(n, steps[0][2]),
       pct_of_previous: i ? pc(n, steps[i - 1][2]) : 100, dropped: i ? steps[i - 1][2] - n : 0, why_dropped: why, share_pct: share}));
   }
