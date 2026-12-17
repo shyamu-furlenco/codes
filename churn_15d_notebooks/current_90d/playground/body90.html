@@ -1,0 +1,233 @@
+<div class="cp">
+  <header class="cp-head" id="summary">
+    <h1>Churn Model Playground</h1>
+    <p class="cp-lede" data-read lang="en">Of the <b data-draw="k-leavers" data-source="kpi" data-field="leavers" data-row="0">—</b> customers who asked to return within 90 days of joining, the model flagged <b data-draw="k-caught" data-source="kpi" data-field="caught" data-row="0">—</b> before they asked (<b data-draw="k-recall" data-source="kpi" data-field="recall_pct" data-row="0">—</b>%) when calling the riskiest <b data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</b>% of active customers at each checkpoint (days 15, 30, 45, 60 and 75).</p>
+  </header>
+
+  <div class="cp-controls" id="controls">
+    <label for="cp-share">Riskiest share called at each checkpoint
+      <select class="dash-select" id="cp-share" aria-label="Riskiest share called at each checkpoint">
+        <option value="1">1%</option><option value="2">2%</option><option value="5">5%</option><option value="10">10%</option><option value="20">20%</option>
+      </select>
+    </label>
+    <label for="cp-fdim">Focus on (optional)
+      <select class="dash-select" id="cp-fdim" aria-label="Focus on a field">
+        <option value="">All customers</option><option value="platform">Platform they ordered on</option><option value="city">City</option><option value="basket">Basket type</option>
+        <option value="items">Items in first order</option><option value="discount">Discount at checkout</option><option value="join_date">Joining date</option><option value="rent">Monthly rent</option>
+      </select>
+    </label>
+    <label for="cp-fval">Value
+      <select class="dash-select" id="cp-fval" data-draw="fval" data-source="customers" aria-label="Value to focus on"></select>
+    </label>
+    <button type="button" class="cp-btn" id="cp-clear">Clear focus</button>
+    <span class="cp-chip" data-draw="focus-chip" data-source="kpi">—</span>
+  </div>
+
+  <div class="cp-tabs" role="tablist" id="tabs">
+    <button type="button" class="cp-tab" role="tab" id="tab-explore" aria-controls="explore" aria-selected="true">Explore</button>
+    <button type="button" class="cp-tab" role="tab" id="tab-team" aria-controls="team" aria-selected="false">Present to the team</button>
+  </div>
+
+  <section class="cp-section" id="explore" role="tabpanel" aria-labelledby="tab-explore">
+    <div class="cp" style="gap: var(--cds-gap-lg)">
+      <div class="cp-tiles" id="tiles">
+        <div class="cp-card cp-tile" id="tile-leavers" data-embeddable><div class="cp-k">Leavers by day 90</div><div class="cp-v" data-draw="t-leavers" data-source="kpi" data-field="leavers" data-row="0">—</div><div class="cp-s">asked to return, picked up</div></div>
+        <div class="cp-card cp-tile" id="tile-caught" data-embeddable><div class="cp-k">Caught</div><div class="cp-v" data-draw="t-caught" data-source="kpi" data-field="caught" data-row="0">—</div><div class="cp-s">flagged before they asked</div></div>
+        <div class="cp-card cp-tile" id="tile-missed" data-embeddable><div class="cp-k">Missed</div><div class="cp-v" data-draw="t-missed" data-source="kpi" data-field="missed" data-row="0">—</div><div class="cp-s">never flagged before asking</div></div>
+        <div class="cp-card cp-tile" id="tile-false" data-embeddable><div class="cp-k">False alarms</div><div class="cp-v" data-draw="t-false" data-source="kpi" data-field="false_alarms" data-row="0">—</div><div class="cp-s">flagged, did not ask by day 90</div></div>
+        <div class="cp-card cp-tile" id="tile-precision" data-embeddable><div class="cp-k">Precision</div><div class="cp-v"><span data-draw="t-precision" data-source="kpi" data-field="precision_pct" data-row="0">—</span>%</div><div class="cp-s">flagged customers who left</div></div>
+        <div class="cp-card cp-tile" id="tile-recall" data-embeddable><div class="cp-k">Recall</div><div class="cp-v"><span data-draw="t-recall" data-source="kpi" data-field="recall_pct" data-row="0">—</span>%</div><div class="cp-s">leavers caught in time</div></div>
+      </div>
+
+      <h2 class="cp-h" id="early">How early we catch them</h2>
+      <div class="cp-grid2">
+        <section class="cp-card" id="catchday-card" data-embeddable>
+          <h2>Caught by each checkpoint</h2>
+          <p class="cp-sub">Leavers flagged on any checkpoint up to that day, before they asked, as a share of everyone who asked to return within 90 days. Hover a bar to see how many had already asked by then.</p>
+          <div class="cp-chart" data-draw="catch-day" data-source="caught_by_day" id="catch-day"></div>
+        </section>
+        <section class="cp-card" id="notice-card" data-embeddable>
+          <h2>Days of notice for caught leavers</h2>
+          <p class="cp-sub">Days from the first checkpoint a leaver was flagged on to the day they asked to return.</p>
+          <div class="cp-chart" data-draw="notice" data-source="notice" id="notice"></div>
+        </section>
+      </div>
+      <section class="cp-card" id="share-card" data-embeddable>
+        <h2>Scores at every call share</h2>
+        <p class="cp-sub">Per customer: a customer counts once if flagged on any checkpoint before asking. Calls = flags summed over the five checkpoints. Accuracy is next to "always say no churn" (about 84% per customer), so read it only as up or down. Follows the focus filter.</p>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="share_table" data-row-key="share_pct" id="share-table">
+            <thead><tr><th class="l" data-field="share_pct">Riskiest share</th><th data-field="calls">Calls</th><th data-field="flagged">Customers flagged</th><th data-field="caught">Leavers caught</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="accuracy_pct">Accuracy %</th><th data-field="by_day30_pct">Caught by day 30 %</th><th data-field="early30_pct">Caught 30+ days early %</th></tr></thead>
+            <tbody data-draw="share-table"></tbody>
+          </table>
+        </div>
+        <p class="cp-sub">Whole July cohort, from the churn_90d notebook (not filtered): PR-AUC 0.321 and ROC-AUC 0.720 over all checkpoint rows; per customer (highest score over their checkpoints) PR-AUC 0.422 and ROC-AUC 0.740. Out of time (trained on July, tested on August joiners): PR-AUC 0.319.</p>
+      </section>
+
+      <h2 class="cp-h" id="funnels">Funnels</h2>
+      <div class="cp-grid2">
+        <section class="cp-card" id="leaver-funnel-card" data-embeddable>
+          <h2>Leaver funnel</h2>
+          <p class="cp-sub">From everyone who asked to return within 90 days down to those flagged before they asked. The red note on the right is who dropped out at that step and why. Hover a step for detail.</p>
+          <div class="cp-funnel" data-draw="leaver-funnel" data-source="leaver_funnel" id="leaver-funnel"></div>
+        </section>
+        <section class="cp-card" id="flag-funnel-card" data-embeddable>
+          <h2>Flagged-customer funnel</h2>
+          <p class="cp-sub">From everyone flagged down to those who left within 90 days. Some of the rest leave later.</p>
+          <div class="cp-funnel" data-draw="flag-funnel" data-source="flagged_funnel" id="flag-funnel"></div>
+        </section>
+      </div>
+      <div class="cp-grid2">
+        <section class="cp-card" id="outcome-card" data-embeddable>
+          <h2>Every leaver, by what happened</h2>
+          <p class="cp-sub">Each leaver sits in one group: caught, or the first reason the model missed them.</p>
+          <div class="cp-chart" data-draw="leaver-outcome" data-source="leaver_outcome" id="leaver-outcome"></div>
+        </section>
+        <section class="cp-card" id="close-card" data-embeddable>
+          <h2>How close the missed leavers came</h2>
+          <p class="cp-sub">Missed leavers who were scored before asking, by how much larger the call list would have to be to include their best checkpoint score.</p>
+          <div class="cp-chart" data-draw="closeness" data-source="missed_closeness" id="closeness"></div>
+        </section>
+      </div>
+
+      <h2 class="cp-h" id="who">Who we catch and miss</h2>
+      <section class="cp-card" id="compare-card" data-embeddable>
+        <h2>Compare segments</h2>
+        <div class="cp-controls">
+          <label for="cp-cmp">Compare by
+            <select class="dash-select" id="cp-cmp" aria-label="Compare segments by">
+              <option value="platform">Platform they ordered on</option><option value="city">City</option><option value="basket">Basket type</option>
+              <option value="items">Items in first order</option><option value="discount">Discount at checkout</option><option value="join_date">Joining date</option><option value="rent">Monthly rent</option>
+            </select>
+          </label>
+        </div>
+        <div class="cp-grid2">
+          <div><p class="cp-sub">Leavers in each segment: caught and missed (figure = share caught).</p>
+            <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div>
+            <div class="cp-chart" data-draw="seg-leavers" data-source="segments" id="seg-leavers"></div></div>
+          <div><p class="cp-sub">Flagged in each segment: left by day 90 and false alarms (figure = precision).</p>
+            <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Left by day 90</span><span><i class="cp-sw cp-c2"></i>False alarm</span></div>
+            <div class="cp-chart" data-draw="seg-flagged" data-source="segments" id="seg-flagged"></div></div>
+        </div>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="segments" data-row-key="segment" id="seg-table">
+            <thead><tr><th class="l" data-field="segment">Segment</th><th data-field="customers">Customers</th><th data-field="leavers">Leavers</th><th data-field="leave_rate_pct">Leave rate %</th><th data-field="caught">Caught</th><th data-field="missed">Missed</th><th data-field="recall_pct">Recall %</th><th data-field="flagged">Flagged</th><th data-field="false_alarms">False alarms</th><th data-field="precision_pct">Precision %</th></tr></thead>
+            <tbody data-draw="seg-table"></tbody>
+          </table>
+        </div>
+      </section>
+      <div class="cp-grid2">
+        <section class="cp-card" id="warning-card" data-embeddable>
+          <h2>By warning in the app</h2>
+          <p class="cp-sub">When each leaver first opened the return pages before asking.</p>
+          <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div>
+          <div class="cp-chart" data-draw="warning" data-source="by_warning" id="warning"></div>
+        </section>
+        <section class="cp-card" id="week-card" data-embeddable>
+          <h2>By when they asked to return</h2>
+          <p class="cp-sub">Days after joining. Checkpoints run on days 15, 30, 45, 60 and 75.</p>
+          <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div>
+          <div class="cp-chart" data-draw="week" data-source="by_week" id="week"></div>
+        </section>
+      </div>
+      <section class="cp-card" id="reason-card" data-embeddable>
+        <h2>By stated reason</h2>
+        <p class="cp-sub">The reason given on the return request.</p>
+        <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div>
+        <div class="cp-chart" data-draw="reason" data-source="by_reason" id="reason"></div>
+      </section>
+
+      <section class="cp-card" id="explorer-card" data-embeddable>
+        <h2>Customer explorer</h2>
+        <p class="cp-sub">One row per customer (numbered, no ids). Best rank is the customer's riskiest checkpoint before asking, as the share of that day's active customers at or above them; lower is riskier.</p>
+        <div class="cp-controls">
+          <label for="cp-view">Show
+            <select class="dash-select" id="cp-view" aria-label="Customers to show">
+              <option value="missed">Missed leavers</option><option value="caught">Caught leavers</option><option value="false">False alarms</option><option value="all">All leavers</option>
+            </select>
+          </label>
+        </div>
+        <p class="cp-count" data-draw="explorer-count" data-source="explorer">—</p>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="explorer" data-row-key="customer" id="explorer">
+            <thead><tr><th class="l" data-field="customer">Customer</th><th class="l" data-field="status">Status</th><th data-field="leave_day">Asked on day</th><th data-field="warn_day">First return page, day</th><th data-field="first_flag_day">First flagged, day</th><th data-field="best_rank_pct">Best rank %</th><th class="l" data-field="reason">Reason</th><th class="l" data-field="platform">Platform</th><th class="l" data-field="city">City</th><th class="l" data-field="basket">Basket</th><th class="l" data-field="rent">Rent</th><th class="l" data-field="later">Outcome</th></tr></thead>
+            <tbody data-draw="explorer"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="cp-section" id="team" role="tabpanel" aria-labelledby="tab-team" hidden>
+    <div class="cp-slides">
+      <article class="cp-slide" id="slide-1" data-embeddable>
+        <p class="cp-eyebrow">1 · The problem</p>
+        <h2>1 in <span data-draw="s-onein" data-source="timing" data-field="one_in" data-row="0">—</span> new customers asks to return within 90 days</h2>
+        <div class="cp-big">
+          <div><span class="n" data-draw="s-joiners" data-source="timing" data-field="joiners" data-row="0">—</span><span class="c">July 2026 joiners</span></div>
+          <div><span class="n" data-draw="s-leavers" data-source="timing" data-field="leavers" data-row="0">—</span><span class="c">asked to return within 90 days</span></div>
+          <div><span class="n">day <span data-draw="s-median" data-source="timing" data-field="median_day" data-row="0">—</span></span><span class="c">median day of the request</span></div>
+        </div>
+        <p data-read lang="en">The model checks every customer still renting on days 15, 30, 45, 60 and 75 after joining, and ranks who is most likely to ask to return before day 90. At each checkpoint the team calls the riskiest <span data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</span>% of active customers.</p>
+      </article>
+
+      <article class="cp-slide" id="slide-2" data-embeddable>
+        <p class="cp-eyebrow">2 · The funnel</p>
+        <h2>We reach <span data-draw="k-caught" data-source="kpi" data-field="caught" data-row="0">—</span> of <span data-draw="k-leavers" data-source="kpi" data-field="leavers" data-row="0">—</span> leavers before they ask</h2>
+        <div class="cp-funnel" data-draw="leaver-funnel" data-source="leaver_funnel"></div>
+      </article>
+
+      <article class="cp-slide" id="slide-early" data-embeddable>
+        <p class="cp-eyebrow">3 · How early</p>
+        <h2>By day 30 we have reached <span data-draw="s-d30" data-source="caught_by_day">—</span>% of leavers, and <span data-draw="s-early30" data-source="share_table">—</span>% are caught 30 or more days before they ask</h2>
+        <div class="cp-chart" data-draw="catch-day" data-source="caught_by_day"></div>
+        <p data-read lang="en">Most 90-day leavers ask near the end of the 3-month lock-in (median day <span data-draw="s-median" data-source="timing" data-field="median_day" data-row="0">—</span>), so an early flag gives the team weeks, not days, to act.</p>
+      </article>
+
+      <article class="cp-slide" id="slide-3" data-embeddable>
+        <p class="cp-eyebrow">4 · Why we miss the rest</p>
+        <h2><span data-draw="s-nowarn" data-source="leaver_outcome" data-field="customers" data-where="status=Missed%3A%20no%20warning%20in%20the%20app">—</span> leavers give no warning at all in the app</h2>
+        <div class="cp-chart" data-draw="leaver-outcome" data-source="leaver_outcome"></div>
+        <p data-read lang="en">Most misses are not a ranking problem. Leavers who never open the return pages, or who open them only after their last checkpoint, leave little the model can see in time. Only <span data-draw="s-close" data-source="missed_closeness" data-field="customers" data-where="gap=Up%20to%202%20times%20the%20list">—</span> missed leavers would be reached by doubling the call list.</p>
+      </article>
+
+      <article class="cp-slide" id="slide-4" data-embeddable>
+        <p class="cp-eyebrow">5 · Who gets flagged</p>
+        <h2><span data-draw="k-precision" data-source="kpi" data-field="precision_pct" data-row="0">—</span>% of flagged customers leave within 90 days, and more leave later</h2>
+        <div class="cp-funnel" data-draw="flag-funnel" data-source="flagged_funnel"></div>
+        <p data-read lang="en">A false alarm is often a leaver who acts after day 90: <span data-draw="s-later" data-source="flagged_funnel" data-field="customers" data-where="step=Left%20at%20any%20time">—</span> of the flagged customers have left by now.</p>
+      </article>
+
+      <article class="cp-slide" id="slide-5" data-embeddable>
+        <p class="cp-eyebrow">6 · Where the misses are</p>
+        <h2>Leavers who give little or no warning are the hardest to catch</h2>
+        <div class="cp-grid2">
+          <div><p class="cp-sub">By when they asked to return</p><div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div><div class="cp-chart" data-draw="week" data-source="by_week"></div></div>
+          <div><p class="cp-sub">By warning in the app</p><div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div><div class="cp-chart" data-draw="warning" data-source="by_warning"></div></div>
+        </div>
+      </article>
+
+      <article class="cp-slide" id="slide-6" data-embeddable>
+        <p class="cp-eyebrow">7 · What would close the gap</p>
+        <h2>The next gains come from new signals, not more modelling</h2>
+        <ul data-read lang="en">
+          <li>Check more often: weekly checkpoints (days 7 to 84) catch 55.5% of leavers instead of 49.6% at the riskiest 10%, at the cost of more calls.</li>
+          <li>Capture intent outside the return pages: expected stay length at checkout, a moving-plans prompt, and an intent tag on care tickets and calls.</li>
+          <li>Treat early leavers (product, moving) and lock-in-end leavers (renewal decision) as two lists with different offers.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <details class="cp-notes" id="notes">
+    <summary>How these numbers are worked out</summary>
+    <ul data-read lang="en">
+      <li>Customers: all 18,129 July 2026 joiners. The 90-day model (churn_90d v1-90d, gradient boosting) checks them on days 15, 30, 45, 60 and 75, trained and tested on July joiners only, each customer scored by a model that never saw them (4 folds by customer). Data to 1 Dec 2026.</li>
+      <li>At each checkpoint the customers still renting are ranked; "riskiest x%" is the top x% of that day. Flagged = at least one checkpoint before the customer asked fell inside the cut.</li>
+      <li>Leaver = asked to return everything within 90 days of joining. Caught = flagged before asking. False alarm = flagged, did not ask to return by day 90.</li>
+      <li>Missed reasons, in order: asked before the first checkpoint; never opened the return pages before asking; opened them only after the last checkpoint before asking; the warning was seen but the risk score stayed below the cut.</li>
+      <li>Counts are customers. The numbers match the EARLY CATCH tables in churn_90d_model.</li>
+      <li>The optional focus filter limits every number on both tabs to one segment. Customers the model never scored have an unknown platform.</li>
+    </ul>
+  </details>
+</div>
