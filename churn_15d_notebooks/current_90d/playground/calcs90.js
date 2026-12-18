@@ -155,7 +155,7 @@ dash.calc('explorer', {
       const bucket = !l ? '' : f ? (gap >= 60 ? '60+ days before' : gap >= 45 ? '45-59 days before' : gap >= 30 ? '30-44 days before' : gap >= 15 ? '15-29 days before' : 'Under 15 days before') : 'Not caught';
       const BV = {b60: '60+ days before', b45: '45-59 days before', b30: '30-44 days before', b15: '15-29 days before', b0: 'Under 15 days before'};
       if (!(BV[view] ? bucket === BV[view] : view === 'all' ? l : view === 'missed' ? l && !f : view === 'caught' ? l && f : !l && f)) continue;
-      out.push({customer: r.customer, status, leave_day: l ? Number(r.leave_day) : null, warn_day: r.warn_day == null ? null : Number(r.warn_day), first_flag_day: first, days_before: gap, lead_bucket: bucket,
+      out.push({customer: r.customer, user_id: r.user_id ?? null, status, leave_day: l ? Number(r.leave_day) : null, warn_day: r.warn_day == null ? null : Number(r.warn_day), first_flag_day: first, days_before: gap, lead_bucket: bucket,
         best_rank_pct: best == null ? null : Math.round(best * 100) / 100, reason: r.reason || '', platform: r.platform, city: r.city, basket: r.basket, rent: r.rent, later: r.later});
     }
     return out.sort((a, b) => (b.days_before ?? -1) - (a.days_before ?? -1) || (a.best_rank_pct ?? 999) - (b.best_rank_pct ?? 999));

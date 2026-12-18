@@ -1,4 +1,4 @@
-"""Churn playground data, 90-day definition: one row per July 2026 joiner scored by churn_90d v1-90d (no customer ids).
+"""Churn playground data, 90-day definition: one row per July 2026 joiner scored by churn_90d v1-90d (with user_id, added 18-Dec at the user's request).
 pct_dXX = rank of the customer's out-of-fold score among the customers active on checkpoint XX (15, 30, 45, 60, 75), as a percentage
 (lower = riskier). Flagged at call share s = any checkpoint pct <= s, the same rule as the EARLY CATCH tables in churn_90d_model.
 Leaver = asked to return everything within 90 days of joining. Rows end at the request, so a flag is always before asking."""
@@ -42,7 +42,7 @@ e['day_n']=(pd.to_datetime(e.day)-co.acquired.reindex(e.user_id).to_numpy()).dt.
 e['ahead']=e.user_id.map(D.leave_day)-e.day_n; first=e[(e.ahead>=1)&(e.day_n>=0)].groupby('user_id').ahead.max().reindex(D.index)
 D['warn_day']=(D.leave_day-first).where(D.leaver==1)
 D['warning']=np.where(D.leaver==1,np.select([first>=30,first>=7,first>=1],['30+ days ahead','7-29 days ahead','1-6 days ahead'],'No warning in the app'),'')
-D=D.reset_index(drop=True); D.insert(0,'customer',np.arange(1,len(D)+1))
+D=D.rename_axis('user_id').reset_index(); D.insert(0,'customer',np.arange(1,len(D)+1))   # user_id added 18-Dec at the user's request (to identify and test)
 rows=json.loads(D.to_json(orient='records'))
 meta=[{"label":"build_playground90.py","value":open(sys.argv[0]).read(),"type":"code","lang":"python"},
       {"label":"Input","value":"churn_90d v1-90d feature table (July 2026 joiners, data to 1 Dec 2026), SMS return requests, MoEngage events, checkout orders, plutus categories, return reasons"},

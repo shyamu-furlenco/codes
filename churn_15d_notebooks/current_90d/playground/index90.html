@@ -223,7 +223,7 @@
 
       <section class="cp-card" id="explorer-card" data-embeddable>
         <h2>Customer explorer</h2>
-        <p class="cp-sub">One row per customer (numbered, no ids). Days before asking = asked on day minus first flagged day (at the share chosen at the top). Best rank is the customer's riskiest checkpoint before asking, as the share of that day's active customers at or above them; lower is riskier.</p>
+        <p class="cp-sub">One row per customer: Customer is a row number for this page, User id is the customer's user_id in SMS / Databricks (use it to look them up). Days before asking = asked on day minus first flagged day (at the share chosen at the top). Best rank is the customer's riskiest checkpoint before asking, as the share of that day's active customers at or above them; lower is riskier.</p>
         <div class="cp-controls">
           <label for="cp-view">Show
             <select class="dash-select" id="cp-view" aria-label="Customers to show">
@@ -234,7 +234,7 @@
         <p class="cp-count" data-draw="explorer-count" data-source="explorer">—</p>
         <div class="cp-tablewrap">
           <table class="cp-table" data-source="explorer" data-row-key="customer" id="explorer">
-            <thead><tr><th class="l" data-field="customer">Customer</th><th class="l" data-field="status">Status</th><th data-field="leave_day">Asked on day</th><th data-field="first_flag_day">First flagged, day</th><th data-field="days_before">Days before asking</th><th class="l" data-field="lead_bucket">Bucket</th><th data-field="warn_day">First return page, day</th><th data-field="best_rank_pct">Best rank %</th><th class="l" data-field="reason">Reason</th><th class="l" data-field="platform">Platform</th><th class="l" data-field="city">City</th><th class="l" data-field="basket">Basket</th><th class="l" data-field="rent">Rent</th><th class="l" data-field="later">Outcome</th></tr></thead>
+            <thead><tr><th class="l" data-field="customer">Customer</th><th data-field="user_id">User id</th><th class="l" data-field="status">Status</th><th data-field="leave_day">Asked on day</th><th data-field="first_flag_day">First flagged, day</th><th data-field="days_before">Days before asking</th><th class="l" data-field="lead_bucket">Bucket</th><th data-field="warn_day">First return page, day</th><th data-field="best_rank_pct">Best rank %</th><th class="l" data-field="reason">Reason</th><th class="l" data-field="platform">Platform</th><th class="l" data-field="city">City</th><th class="l" data-field="basket">Basket</th><th class="l" data-field="rent">Rent</th><th class="l" data-field="later">Outcome</th></tr></thead>
             <tbody data-draw="explorer"></tbody>
           </table>
         </div>
@@ -480,7 +480,7 @@ dash.calc('explorer', {
       const bucket = !l ? '' : f ? (gap >= 60 ? '60+ days before' : gap >= 45 ? '45-59 days before' : gap >= 30 ? '30-44 days before' : gap >= 15 ? '15-29 days before' : 'Under 15 days before') : 'Not caught';
       const BV = {b60: '60+ days before', b45: '45-59 days before', b30: '30-44 days before', b15: '15-29 days before', b0: 'Under 15 days before'};
       if (!(BV[view] ? bucket === BV[view] : view === 'all' ? l : view === 'missed' ? l && !f : view === 'caught' ? l && f : !l && f)) continue;
-      out.push({customer: r.customer, status, leave_day: l ? Number(r.leave_day) : null, warn_day: r.warn_day == null ? null : Number(r.warn_day), first_flag_day: first, days_before: gap, lead_bucket: bucket,
+      out.push({customer: r.customer, user_id: r.user_id ?? null, status, leave_day: l ? Number(r.leave_day) : null, warn_day: r.warn_day == null ? null : Number(r.warn_day), first_flag_day: first, days_before: gap, lead_bucket: bucket,
         best_rank_pct: best == null ? null : Math.round(best * 100) / 100, reason: r.reason || '', platform: r.platform, city: r.city, basket: r.basket, rent: r.rent, later: r.later});
     }
     return out.sort((a, b) => (b.days_before ?? -1) - (a.days_before ?? -1) || (a.best_rank_pct ?? 999) - (b.best_rank_pct ?? 999));
@@ -731,7 +731,7 @@ const fillTable = (tb, src, cols, limit) => {
   for (const r of s.data.slice(0, limit)) {
     const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(String(r[cols[0][0]]));
     for (const [c, kind] of cols) { const td = tr.insertCell(), v = r[c]; if (kind === 'l') td.className = 'l';
-      td.textContent = v == null || v === '' ? '—' : kind === 'pct' ? d3.format('.1f')(v) : kind === 'pct2' ? d3.format('.2f')(v) : typeof v === 'number' ? fmt(v) : v; }
+      td.textContent = v == null || v === '' ? '—' : kind === 'id' ? String(v) : kind === 'pct' ? d3.format('.1f')(v) : kind === 'pct2' ? d3.format('.2f')(v) : typeof v === 'number' ? fmt(v) : v; }
   }
 };
 dash.draw('catch-day', (el) => cpHBars(el, 'caught_by_day', 'checkpoint', [{key: 'caught', color: dash.colors[0]}],
@@ -747,7 +747,7 @@ pickPct('s-d30', 'cohort_funnel', (r) => r.key === 'early30', 'pct_label');
 pickPct('s-d45', 'cohort_funnel', (r) => r.key === 'early45', 'pct_label');
 dash.draw('seg-table', (tb) => fillTable(tb, 'segments', [['segment', 'l'], ['customers'], ['leavers'], ['leave_rate_pct', 'pct'], ['caught'], ['missed'], ['recall_pct', 'pct'], ['flagged'], ['false_alarms'], ['precision_pct', 'pct']], 1000));
 const EXPLORER_LIMIT = 300;
-dash.draw('explorer', (tb) => fillTable(tb, 'explorer', [['customer'], ['status', 'l'], ['leave_day'], ['first_flag_day'], ['days_before'], ['lead_bucket', 'l'], ['warn_day'], ['best_rank_pct', 'pct2'], ['reason', 'l'], ['platform', 'l'], ['city', 'l'], ['basket', 'l'], ['rent', 'l'], ['later', 'l']], EXPLORER_LIMIT));
+dash.draw('explorer', (tb) => fillTable(tb, 'explorer', [['customer'], ['user_id', 'id'], ['status', 'l'], ['leave_day'], ['first_flag_day'], ['days_before'], ['lead_bucket', 'l'], ['warn_day'], ['best_rank_pct', 'pct2'], ['reason', 'l'], ['platform', 'l'], ['city', 'l'], ['basket', 'l'], ['rent', 'l'], ['later', 'l']], EXPLORER_LIMIT));
 dash.draw('explorer-count', (el) => {
   const s = dash.data('explorer'); el.classList.remove('dash-skeleton');
   if (s.status !== 'ok' || !s.data) { el.textContent = '—'; return; }

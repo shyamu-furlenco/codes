@@ -165,7 +165,7 @@ const fillTable = (tb, src, cols, limit) => {
   for (const r of s.data.slice(0, limit)) {
     const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(String(r[cols[0][0]]));
     for (const [c, kind] of cols) { const td = tr.insertCell(), v = r[c]; if (kind === 'l') td.className = 'l';
-      td.textContent = v == null || v === '' ? '—' : kind === 'pct' ? d3.format('.1f')(v) : kind === 'pct2' ? d3.format('.2f')(v) : typeof v === 'number' ? fmt(v) : v; }
+      td.textContent = v == null || v === '' ? '—' : kind === 'id' ? String(v) : kind === 'pct' ? d3.format('.1f')(v) : kind === 'pct2' ? d3.format('.2f')(v) : typeof v === 'number' ? fmt(v) : v; }
   }
 };
 dash.draw('catch-day', (el) => cpHBars(el, 'caught_by_day', 'checkpoint', [{key: 'caught', color: dash.colors[0]}],
@@ -181,7 +181,7 @@ pickPct('s-d30', 'cohort_funnel', (r) => r.key === 'early30', 'pct_label');
 pickPct('s-d45', 'cohort_funnel', (r) => r.key === 'early45', 'pct_label');
 dash.draw('seg-table', (tb) => fillTable(tb, 'segments', [['segment', 'l'], ['customers'], ['leavers'], ['leave_rate_pct', 'pct'], ['caught'], ['missed'], ['recall_pct', 'pct'], ['flagged'], ['false_alarms'], ['precision_pct', 'pct']], 1000));
 const EXPLORER_LIMIT = 300;
-dash.draw('explorer', (tb) => fillTable(tb, 'explorer', [['customer'], ['status', 'l'], ['leave_day'], ['first_flag_day'], ['days_before'], ['lead_bucket', 'l'], ['warn_day'], ['best_rank_pct', 'pct2'], ['reason', 'l'], ['platform', 'l'], ['city', 'l'], ['basket', 'l'], ['rent', 'l'], ['later', 'l']], EXPLORER_LIMIT));
+dash.draw('explorer', (tb) => fillTable(tb, 'explorer', [['customer'], ['user_id', 'id'], ['status', 'l'], ['leave_day'], ['first_flag_day'], ['days_before'], ['lead_bucket', 'l'], ['warn_day'], ['best_rank_pct', 'pct2'], ['reason', 'l'], ['platform', 'l'], ['city', 'l'], ['basket', 'l'], ['rent', 'l'], ['later', 'l']], EXPLORER_LIMIT));
 dash.draw('explorer-count', (el) => {
   const s = dash.data('explorer'); el.classList.remove('dash-skeleton');
   if (s.status !== 'ok' || !s.data) { el.textContent = '—'; return; }

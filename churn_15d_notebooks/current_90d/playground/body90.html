@@ -158,7 +158,7 @@
 
       <section class="cp-card" id="explorer-card" data-embeddable>
         <h2>Customer explorer</h2>
-        <p class="cp-sub">One row per customer (numbered, no ids). Days before asking = asked on day minus first flagged day (at the share chosen at the top). Best rank is the customer's riskiest checkpoint before asking, as the share of that day's active customers at or above them; lower is riskier.</p>
+        <p class="cp-sub">One row per customer: Customer is a row number for this page, User id is the customer's user_id in SMS / Databricks (use it to look them up). Days before asking = asked on day minus first flagged day (at the share chosen at the top). Best rank is the customer's riskiest checkpoint before asking, as the share of that day's active customers at or above them; lower is riskier.</p>
         <div class="cp-controls">
           <label for="cp-view">Show
             <select class="dash-select" id="cp-view" aria-label="Customers to show">
@@ -169,7 +169,7 @@
         <p class="cp-count" data-draw="explorer-count" data-source="explorer">—</p>
         <div class="cp-tablewrap">
           <table class="cp-table" data-source="explorer" data-row-key="customer" id="explorer">
-            <thead><tr><th class="l" data-field="customer">Customer</th><th class="l" data-field="status">Status</th><th data-field="leave_day">Asked on day</th><th data-field="first_flag_day">First flagged, day</th><th data-field="days_before">Days before asking</th><th class="l" data-field="lead_bucket">Bucket</th><th data-field="warn_day">First return page, day</th><th data-field="best_rank_pct">Best rank %</th><th class="l" data-field="reason">Reason</th><th class="l" data-field="platform">Platform</th><th class="l" data-field="city">City</th><th class="l" data-field="basket">Basket</th><th class="l" data-field="rent">Rent</th><th class="l" data-field="later">Outcome</th></tr></thead>
+            <thead><tr><th class="l" data-field="customer">Customer</th><th data-field="user_id">User id</th><th class="l" data-field="status">Status</th><th data-field="leave_day">Asked on day</th><th data-field="first_flag_day">First flagged, day</th><th data-field="days_before">Days before asking</th><th class="l" data-field="lead_bucket">Bucket</th><th data-field="warn_day">First return page, day</th><th data-field="best_rank_pct">Best rank %</th><th class="l" data-field="reason">Reason</th><th class="l" data-field="platform">Platform</th><th class="l" data-field="city">City</th><th class="l" data-field="basket">Basket</th><th class="l" data-field="rent">Rent</th><th class="l" data-field="later">Outcome</th></tr></thead>
             <tbody data-draw="explorer"></tbody>
           </table>
         </div>
