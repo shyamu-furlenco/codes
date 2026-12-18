@@ -119,6 +119,23 @@
       </div>
 
       <h2 class="cp-h" id="early">How early we catch them</h2>
+      <section class="cp-card" id="leadhist-card" data-embeddable>
+        <h2>How early we caught them: distribution</h2>
+        <p class="cp-sub">Every churner the model caught, by how many days before their return request it first flagged them (request day minus the first checkpoint flagged on). Left tail = caught late, with under 15 days to act; right tail = caught early, 45 or more days ahead. Hover a bar for the count. Follows the call share and focus filter at the top.</p>
+        <p class="cp-lede" data-draw="lead-sentence" data-source="lead_summary">—</p>
+        <div class="cp-legend" data-draw="lead-legend" data-source="lead_summary"></div>
+        <div class="cp-chart" data-draw="lead-hist" data-source="lead_hist" id="lead-hist"></div>
+      </section>
+      <section class="cp-card" id="leadcurve-card" data-embeddable>
+        <h2>Scores by how early we caught them</h2>
+        <p class="cp-sub">For each row: churners flagged at least that many days before asking. Precision = those churners / everyone flagged (the call list); recall = those churners / all churners within 90 days; accuracy = (those churners + non-churners never flagged) / all joiners. Row 0 is every catch.</p>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="lead_curve" data-row-key="days" id="lead-curve">
+            <thead><tr><th class="l" data-field="days">Caught at least N days before asking</th><th data-field="caught">Churners</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="accuracy_pct">Accuracy %</th></tr></thead>
+            <tbody data-draw="lead-curve"></tbody>
+          </table>
+        </div>
+      </section>
       <div class="cp-grid2">
         <section class="cp-card" id="catchday-card" data-embeddable>
           <h2>Caught by checkpoint day (days after joining)</h2>
@@ -270,7 +287,8 @@
       <article class="cp-slide" id="slide-early" data-embeddable>
         <p class="cp-eyebrow">4 · How early</p>
         <h2><span data-draw="s-d30" data-source="cohort_funnel">—</span>% of leavers are flagged at least 30 days before they ask, and <span data-draw="s-d45" data-source="cohort_funnel">—</span>% at least 45 days before</h2>
-        <div class="cp-chart" data-draw="notice" data-source="notice"></div>
+        <div class="cp-legend" data-draw="lead-legend" data-source="lead_summary"></div>
+        <div class="cp-chart" data-draw="lead-hist" data-source="lead_hist"></div>
         <p data-read lang="en">Most 90-day leavers ask near the end of the 3-month lock-in (median day <span data-draw="s-median" data-source="timing" data-field="median_day" data-row="0">—</span>), so an early flag gives the team weeks, not days, to act.</p>
       </article>
 
@@ -561,6 +579,56 @@ dash.calc('lead_buckets', {
     return order.map(([group, example]) => ({group, churners: c[group], share_pct: n ? Math.round(1000 * c[group] / n) / 10 : 0, example}));
   }
 });
+
+// ---- how early: days before asking for caught churners (request day - first checkpoint flagged on) ----
+const leadOf = (customers) => {
+  const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+  const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75], lead = []; let flagged = 0, churners = 0, tn = 0;
+  for (const r of rows) {
+    const l = Number(r.leaver) === 1, sd = days.filter((d) => r[`pct_d${d}`] != null && (!l || d <= Number(r.leave_day)) && Number(r[`pct_d${d}`]) <= share);
+    if (l) churners++; if (sd.length) flagged++; else if (!l) tn++;
+    if (l && sd.length) lead.push(Number(r.leave_day) - sd[0]);
+  }
+  return {lead: lead.sort((a, b) => a - b), flagged, churners, tn, n: rows.length, share};
+};
+dash.calc('lead_hist', {
+  inputs: ['customers'], title: 'How early we caught them: distribution',
+  description: 'Caught churners by days before asking (request day minus the first checkpoint flagged on), in 5-day groups; left tail = under 15 days (caught late), right tail = 45+ days (caught early).',
+  fn: (customers) => {
+    const {lead} = leadOf(customers), n = lead.length, out = [];
+    for (let lo = 0; lo <= 75; lo += 5) {
+      const hi = lo === 75 ? 90 : lo + 4, count = lead.filter((g) => g >= lo && g <= hi).length;
+      out.push({bin: lo === 75 ? '75+' : `${lo}-${hi}`, lo, hi: lo === 75 ? 79 : hi, count, share_pct: n ? Math.round(1000 * count / n) / 10 : 0,
+        at_least_pct: n ? Math.round(1000 * lead.filter((g) => g >= lo).length / n) / 10 : 0, region: lo < 15 ? 'left' : lo >= 45 ? 'right' : 'middle'});
+    }
+    return out;
+  }
+});
+dash.calc('lead_summary', {
+  inputs: ['customers'], title: 'How early we caught them: summary', description: 'Median, mean, middle half and the two tails of days before asking, for caught churners.',
+  fn: (customers) => {
+    const {lead, churners, share} = leadOf(customers), n = lead.length;
+    const q = (f) => (n ? lead[Math.min(n - 1, Math.floor(f * (n - 1) + 0.5))] : null);
+    const left = lead.filter((g) => g < 15).length, right = lead.filter((g) => g >= 45).length;
+    return [{share_pct: share, caught: n, churners, median: n ? (n % 2 ? lead[(n - 1) / 2] : (lead[n / 2 - 1] + lead[n / 2]) / 2) : null,
+      mean: n ? Math.round(10 * lead.reduce((a, b) => a + b, 0) / n) / 10 : null, p25: q(0.25), p75: q(0.75),
+      left, left_pct: n ? Math.round(1000 * left / n) / 10 : 0, middle: n - left - right, middle_pct: n ? Math.round(1000 * (n - left - right) / n) / 10 : 0,
+      right, right_pct: n ? Math.round(1000 * right / n) / 10 : 0}];
+  }
+});
+dash.calc('lead_curve', {
+  inputs: ['customers'], title: 'Scores by how early we caught them',
+  description: 'For each N: churners flagged at least N days before asking; precision = those / everyone flagged; recall = those / all churners; accuracy = (those + non-churners never flagged) / all customers.',
+  fn: (customers) => {
+    const {lead, flagged, churners, tn, n} = leadOf(customers), out = [];
+    for (let N = 0; N <= 75; N += 5) {
+      const tp = lead.filter((g) => g >= N).length;
+      out.push({days: N, caught: tp, precision_pct: flagged ? Math.round(1000 * tp / flagged) / 10 : 0, recall_pct: churners ? Math.round(1000 * tp / churners) / 10 : 0,
+        accuracy_pct: n ? Math.round(1000 * (tp + tn) / n) / 10 : 0});
+    }
+    return out;
+  }
+});
 </script>
 
 <script>
@@ -753,4 +821,55 @@ dash.draw('explorer-count', (el) => {
   if (s.status !== 'ok' || !s.data) { el.textContent = '—'; return; }
   el.textContent = s.data.length > EXPLORER_LIMIT ? `Showing the ${fmt(EXPLORER_LIMIT)} riskiest of ${fmt(s.data.length)} customers. Download every row from Sources.` : `${fmt(s.data.length)} customers.`;
 });
+
+// ---- how-early distribution: histogram of days before asking, tails shaded, median line ----
+const REGION_COLOR = (r) => (r === 'left' ? dash.colors[1] : r === 'right' ? dash.colors[0] : dash.colors[2]);
+dash.draw('lead-hist', (el) => {
+  const res = dash.data('lead_hist'), sm = dash.data('lead_summary'); el.replaceChildren();
+  if (res.status === 'error') return msgIn(el, 'This chart could not load its data.');
+  if (res.status !== 'ok' || !res.data || !res.data.length) return msgIn(el, '—');
+  const rows = res.data, s = sm.status === 'ok' && sm.data && sm.data.length ? sm.data[0] : null;
+  if (!s || !s.caught) return msgIn(el, 'No churner was caught in this group at this call share.');
+  const W = Math.max(el.clientWidth, 300), H = 280, m = {t: 34, r: 10, b: 40, l: 42};
+  const x = d3.scaleLinear().domain([0, 80]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.count) || 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `Caught churners by days before asking: median ${s.median} days; ${s.left} caught under 15 days before, ${s.right} caught 45 or more days before`);
+  const band = (lo, hi, label, anchor) => {
+    svg.append('rect').attr('x', x(lo)).attr('width', x(hi) - x(lo)).attr('y', m.t - 26).attr('height', H - m.b - m.t + 26).style('fill', 'var(--cds-border)').style('opacity', '0.35');
+    svg.append('text').attr('class', 'cp-cat').attr('x', anchor === 'start' ? x(lo) + 6 : x(hi) - 6).attr('y', m.t - 12).attr('text-anchor', anchor).text(label);
+  };
+  band(0, 15, 'Left tail: caught late', 'start'); band(45, 80, 'Right tail: caught early', 'end');
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(d3.format(',')))
+    .call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').style('stroke', 'var(--cds-border)').style('stroke-opacity', '0.6'));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0, 15, 30, 45, 60, 75]).tickSizeOuter(0))
+    .call((g) => g.select('.domain').style('stroke', 'var(--cds-border)')).call((g) => g.selectAll('line').style('stroke', 'var(--cds-border)'));
+  svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text('Days before asking to return (first flag)');
+  svg.append('text').attr('transform', `translate(12,${(m.t + H - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Churners caught');
+  const g = svg.selectAll('g.b').data(rows).join('g').attr('class', 'b');
+  g.append('rect').attr('x', (d) => x(d.lo) + 1).attr('width', (d) => Math.max(1, x(d.hi + 1) - x(d.lo) - 2)).attr('y', (d) => y(d.count))
+    .attr('height', (d) => Math.max(0, y(0) - y(d.count))).attr('rx', 2).each(function (d) { this.style.fill = REGION_COLOR(d.region); });
+  const mx = x(s.median);
+  svg.append('line').attr('x1', mx).attr('x2', mx).attr('y1', m.t - 2).attr('y2', H - m.b).style('stroke', 'var(--color-fg)').style('stroke-width', '1.5').style('stroke-dasharray', '4 3');
+  svg.append('text').attr('class', 'cp-cat').attr('x', mx + 5).attr('y', m.t + 10).text(`median ${d3.format('.0f')(s.median)} days`);
+  const tip = tipBox(el);
+  g.append('rect').attr('x', (d) => x(d.lo)).attr('width', (d) => x(d.hi + 1) - x(d.lo)).attr('y', m.t).attr('height', H - m.b - m.t).style('fill', 'transparent')
+    .on('mousemove', (ev, d) => showTip(tip, el, ev, `${d.bin} days before asking`, [['Churners caught', fmt(d.count)], ['Share of caught churners', P(d.share_pct)], [`Caught at least ${d.lo} days before`, P(d.at_least_pct)]],
+      d.region === 'left' ? 'Left tail: flagged less than 15 days before they asked.' : d.region === 'right' ? 'Right tail: flagged 45 or more days before they asked.' : 'Middle: flagged 15 to 44 days before they asked.'))
+    .on('mouseleave', () => tip.attr('hidden', true));
+});
+dash.draw('lead-legend', (el) => {
+  const sm = dash.data('lead_summary'); el.replaceChildren(); el.classList.remove('dash-skeleton');
+  const s = sm.status === 'ok' && sm.data && sm.data.length ? sm.data[0] : null; if (!s) { el.textContent = '—'; return; }
+  for (const [r, label, n, pct] of [['left', 'Left tail, under 15 days', s.left, s.left_pct], ['middle', '15 to 44 days', s.middle, s.middle_pct], ['right', 'Right tail, 45+ days', s.right, s.right_pct]]) {
+    const sp = document.createElement('span'), sw = document.createElement('i'); sw.className = 'cp-sw'; sw.style.background = REGION_COLOR(r);
+    sp.append(sw, `${label}: ${fmt(n)} (${P(pct)})`); el.append(sp);
+  }
+});
+dash.draw('lead-sentence', (el) => {
+  const sm = dash.data('lead_summary'); el.classList.remove('dash-skeleton');
+  const s = sm.status === 'ok' && sm.data && sm.data.length ? sm.data[0] : null;
+  el.textContent = !s || !s.caught ? '—' : `At the riskiest ${s.share_pct}%, ${fmt(s.caught)} of ${fmt(s.churners)} churners were caught before they asked. Half were flagged ${d3.format('.0f')(s.median)} or more days ahead (mean ${s.mean}); the middle half were flagged between ${s.p25} and ${s.p75} days before asking.`;
+});
+dash.draw('lead-curve', (tb) => fillTable(tb, 'lead_curve', [['days'], ['caught'], ['precision_pct', 'pct'], ['recall_pct', 'pct'], ['accuracy_pct', 'pct']], 20));
 </script>

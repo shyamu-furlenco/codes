@@ -54,6 +54,23 @@
       </div>
 
       <h2 class="cp-h" id="early">How early we catch them</h2>
+      <section class="cp-card" id="leadhist-card" data-embeddable>
+        <h2>How early we caught them: distribution</h2>
+        <p class="cp-sub">Every churner the model caught, by how many days before their return request it first flagged them (request day minus the first checkpoint flagged on). Left tail = caught late, with under 15 days to act; right tail = caught early, 45 or more days ahead. Hover a bar for the count. Follows the call share and focus filter at the top.</p>
+        <p class="cp-lede" data-draw="lead-sentence" data-source="lead_summary">—</p>
+        <div class="cp-legend" data-draw="lead-legend" data-source="lead_summary"></div>
+        <div class="cp-chart" data-draw="lead-hist" data-source="lead_hist" id="lead-hist"></div>
+      </section>
+      <section class="cp-card" id="leadcurve-card" data-embeddable>
+        <h2>Scores by how early we caught them</h2>
+        <p class="cp-sub">For each row: churners flagged at least that many days before asking. Precision = those churners / everyone flagged (the call list); recall = those churners / all churners within 90 days; accuracy = (those churners + non-churners never flagged) / all joiners. Row 0 is every catch.</p>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="lead_curve" data-row-key="days" id="lead-curve">
+            <thead><tr><th class="l" data-field="days">Caught at least N days before asking</th><th data-field="caught">Churners</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="accuracy_pct">Accuracy %</th></tr></thead>
+            <tbody data-draw="lead-curve"></tbody>
+          </table>
+        </div>
+      </section>
       <div class="cp-grid2">
         <section class="cp-card" id="catchday-card" data-embeddable>
           <h2>Caught by checkpoint day (days after joining)</h2>
@@ -205,7 +222,8 @@
       <article class="cp-slide" id="slide-early" data-embeddable>
         <p class="cp-eyebrow">4 · How early</p>
         <h2><span data-draw="s-d30" data-source="cohort_funnel">—</span>% of leavers are flagged at least 30 days before they ask, and <span data-draw="s-d45" data-source="cohort_funnel">—</span>% at least 45 days before</h2>
-        <div class="cp-chart" data-draw="notice" data-source="notice"></div>
+        <div class="cp-legend" data-draw="lead-legend" data-source="lead_summary"></div>
+        <div class="cp-chart" data-draw="lead-hist" data-source="lead_hist"></div>
         <p data-read lang="en">Most 90-day leavers ask near the end of the 3-month lock-in (median day <span data-draw="s-median" data-source="timing" data-field="median_day" data-row="0">—</span>), so an early flag gives the team weeks, not days, to act.</p>
       </article>
 

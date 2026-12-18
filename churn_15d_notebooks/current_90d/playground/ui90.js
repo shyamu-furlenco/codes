@@ -187,3 +187,54 @@ dash.draw('explorer-count', (el) => {
   if (s.status !== 'ok' || !s.data) { el.textContent = '—'; return; }
   el.textContent = s.data.length > EXPLORER_LIMIT ? `Showing the ${fmt(EXPLORER_LIMIT)} riskiest of ${fmt(s.data.length)} customers. Download every row from Sources.` : `${fmt(s.data.length)} customers.`;
 });
+
+// ---- how-early distribution: histogram of days before asking, tails shaded, median line ----
+const REGION_COLOR = (r) => (r === 'left' ? dash.colors[1] : r === 'right' ? dash.colors[0] : dash.colors[2]);
+dash.draw('lead-hist', (el) => {
+  const res = dash.data('lead_hist'), sm = dash.data('lead_summary'); el.replaceChildren();
+  if (res.status === 'error') return msgIn(el, 'This chart could not load its data.');
+  if (res.status !== 'ok' || !res.data || !res.data.length) return msgIn(el, '—');
+  const rows = res.data, s = sm.status === 'ok' && sm.data && sm.data.length ? sm.data[0] : null;
+  if (!s || !s.caught) return msgIn(el, 'No churner was caught in this group at this call share.');
+  const W = Math.max(el.clientWidth, 300), H = 280, m = {t: 34, r: 10, b: 40, l: 42};
+  const x = d3.scaleLinear().domain([0, 80]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.count) || 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `Caught churners by days before asking: median ${s.median} days; ${s.left} caught under 15 days before, ${s.right} caught 45 or more days before`);
+  const band = (lo, hi, label, anchor) => {
+    svg.append('rect').attr('x', x(lo)).attr('width', x(hi) - x(lo)).attr('y', m.t - 26).attr('height', H - m.b - m.t + 26).style('fill', 'var(--cds-border)').style('opacity', '0.35');
+    svg.append('text').attr('class', 'cp-cat').attr('x', anchor === 'start' ? x(lo) + 6 : x(hi) - 6).attr('y', m.t - 12).attr('text-anchor', anchor).text(label);
+  };
+  band(0, 15, 'Left tail: caught late', 'start'); band(45, 80, 'Right tail: caught early', 'end');
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(d3.format(',')))
+    .call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').style('stroke', 'var(--cds-border)').style('stroke-opacity', '0.6'));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0, 15, 30, 45, 60, 75]).tickSizeOuter(0))
+    .call((g) => g.select('.domain').style('stroke', 'var(--cds-border)')).call((g) => g.selectAll('line').style('stroke', 'var(--cds-border)'));
+  svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text('Days before asking to return (first flag)');
+  svg.append('text').attr('transform', `translate(12,${(m.t + H - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Churners caught');
+  const g = svg.selectAll('g.b').data(rows).join('g').attr('class', 'b');
+  g.append('rect').attr('x', (d) => x(d.lo) + 1).attr('width', (d) => Math.max(1, x(d.hi + 1) - x(d.lo) - 2)).attr('y', (d) => y(d.count))
+    .attr('height', (d) => Math.max(0, y(0) - y(d.count))).attr('rx', 2).each(function (d) { this.style.fill = REGION_COLOR(d.region); });
+  const mx = x(s.median);
+  svg.append('line').attr('x1', mx).attr('x2', mx).attr('y1', m.t - 2).attr('y2', H - m.b).style('stroke', 'var(--color-fg)').style('stroke-width', '1.5').style('stroke-dasharray', '4 3');
+  svg.append('text').attr('class', 'cp-cat').attr('x', mx + 5).attr('y', m.t + 10).text(`median ${d3.format('.0f')(s.median)} days`);
+  const tip = tipBox(el);
+  g.append('rect').attr('x', (d) => x(d.lo)).attr('width', (d) => x(d.hi + 1) - x(d.lo)).attr('y', m.t).attr('height', H - m.b - m.t).style('fill', 'transparent')
+    .on('mousemove', (ev, d) => showTip(tip, el, ev, `${d.bin} days before asking`, [['Churners caught', fmt(d.count)], ['Share of caught churners', P(d.share_pct)], [`Caught at least ${d.lo} days before`, P(d.at_least_pct)]],
+      d.region === 'left' ? 'Left tail: flagged less than 15 days before they asked.' : d.region === 'right' ? 'Right tail: flagged 45 or more days before they asked.' : 'Middle: flagged 15 to 44 days before they asked.'))
+    .on('mouseleave', () => tip.attr('hidden', true));
+});
+dash.draw('lead-legend', (el) => {
+  const sm = dash.data('lead_summary'); el.replaceChildren(); el.classList.remove('dash-skeleton');
+  const s = sm.status === 'ok' && sm.data && sm.data.length ? sm.data[0] : null; if (!s) { el.textContent = '—'; return; }
+  for (const [r, label, n, pct] of [['left', 'Left tail, under 15 days', s.left, s.left_pct], ['middle', '15 to 44 days', s.middle, s.middle_pct], ['right', 'Right tail, 45+ days', s.right, s.right_pct]]) {
+    const sp = document.createElement('span'), sw = document.createElement('i'); sw.className = 'cp-sw'; sw.style.background = REGION_COLOR(r);
+    sp.append(sw, `${label}: ${fmt(n)} (${P(pct)})`); el.append(sp);
+  }
+});
+dash.draw('lead-sentence', (el) => {
+  const sm = dash.data('lead_summary'); el.classList.remove('dash-skeleton');
+  const s = sm.status === 'ok' && sm.data && sm.data.length ? sm.data[0] : null;
+  el.textContent = !s || !s.caught ? '—' : `At the riskiest ${s.share_pct}%, ${fmt(s.caught)} of ${fmt(s.churners)} churners were caught before they asked. Half were flagged ${d3.format('.0f')(s.median)} or more days ahead (mean ${s.mean}); the middle half were flagged between ${s.p25} and ${s.p75} days before asking.`;
+});
+dash.draw('lead-curve', (tb) => fillTable(tb, 'lead_curve', [['days'], ['caught'], ['precision_pct', 'pct'], ['recall_pct', 'pct'], ['accuracy_pct', 'pct']], 20));

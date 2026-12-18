@@ -236,3 +236,53 @@ dash.calc('lead_buckets', {
     return order.map(([group, example]) => ({group, churners: c[group], share_pct: n ? Math.round(1000 * c[group] / n) / 10 : 0, example}));
   }
 });
+
+// ---- how early: days before asking for caught churners (request day - first checkpoint flagged on) ----
+const leadOf = (customers) => {
+  const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+  const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75], lead = []; let flagged = 0, churners = 0, tn = 0;
+  for (const r of rows) {
+    const l = Number(r.leaver) === 1, sd = days.filter((d) => r[`pct_d${d}`] != null && (!l || d <= Number(r.leave_day)) && Number(r[`pct_d${d}`]) <= share);
+    if (l) churners++; if (sd.length) flagged++; else if (!l) tn++;
+    if (l && sd.length) lead.push(Number(r.leave_day) - sd[0]);
+  }
+  return {lead: lead.sort((a, b) => a - b), flagged, churners, tn, n: rows.length, share};
+};
+dash.calc('lead_hist', {
+  inputs: ['customers'], title: 'How early we caught them: distribution',
+  description: 'Caught churners by days before asking (request day minus the first checkpoint flagged on), in 5-day groups; left tail = under 15 days (caught late), right tail = 45+ days (caught early).',
+  fn: (customers) => {
+    const {lead} = leadOf(customers), n = lead.length, out = [];
+    for (let lo = 0; lo <= 75; lo += 5) {
+      const hi = lo === 75 ? 90 : lo + 4, count = lead.filter((g) => g >= lo && g <= hi).length;
+      out.push({bin: lo === 75 ? '75+' : `${lo}-${hi}`, lo, hi: lo === 75 ? 79 : hi, count, share_pct: n ? Math.round(1000 * count / n) / 10 : 0,
+        at_least_pct: n ? Math.round(1000 * lead.filter((g) => g >= lo).length / n) / 10 : 0, region: lo < 15 ? 'left' : lo >= 45 ? 'right' : 'middle'});
+    }
+    return out;
+  }
+});
+dash.calc('lead_summary', {
+  inputs: ['customers'], title: 'How early we caught them: summary', description: 'Median, mean, middle half and the two tails of days before asking, for caught churners.',
+  fn: (customers) => {
+    const {lead, churners, share} = leadOf(customers), n = lead.length;
+    const q = (f) => (n ? lead[Math.min(n - 1, Math.floor(f * (n - 1) + 0.5))] : null);
+    const left = lead.filter((g) => g < 15).length, right = lead.filter((g) => g >= 45).length;
+    return [{share_pct: share, caught: n, churners, median: n ? (n % 2 ? lead[(n - 1) / 2] : (lead[n / 2 - 1] + lead[n / 2]) / 2) : null,
+      mean: n ? Math.round(10 * lead.reduce((a, b) => a + b, 0) / n) / 10 : null, p25: q(0.25), p75: q(0.75),
+      left, left_pct: n ? Math.round(1000 * left / n) / 10 : 0, middle: n - left - right, middle_pct: n ? Math.round(1000 * (n - left - right) / n) / 10 : 0,
+      right, right_pct: n ? Math.round(1000 * right / n) / 10 : 0}];
+  }
+});
+dash.calc('lead_curve', {
+  inputs: ['customers'], title: 'Scores by how early we caught them',
+  description: 'For each N: churners flagged at least N days before asking; precision = those / everyone flagged; recall = those / all churners; accuracy = (those + non-churners never flagged) / all customers.',
+  fn: (customers) => {
+    const {lead, flagged, churners, tn, n} = leadOf(customers), out = [];
+    for (let N = 0; N <= 75; N += 5) {
+      const tp = lead.filter((g) => g >= N).length;
+      out.push({days: N, caught: tp, precision_pct: flagged ? Math.round(1000 * tp / flagged) / 10 : 0, recall_pct: churners ? Math.round(1000 * tp / churners) / 10 : 0,
+        accuracy_pct: n ? Math.round(1000 * (tp + tn) / n) / 10 : 0});
+    }
+    return out;
+  }
+});
