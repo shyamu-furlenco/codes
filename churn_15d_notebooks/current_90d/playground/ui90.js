@@ -154,6 +154,8 @@ dash.draw('seg-flagged', (el) => cpHBars(el, 'segments', 'segment', [{key: 'caug
 dash.draw('warning', (el) => cpHBars(el, 'by_warning', 'group', LC, (d) => `${P(d.recall_pct)} caught`, leaverTip));
 dash.draw('week', (el) => cpHBars(el, 'by_week', 'group', LC, (d) => `${P(d.recall_pct)} caught`, leaverTip));
 dash.draw('reason', (el) => cpHBars(el, 'by_reason', 'group', LC, (d) => `${P(d.recall_pct)} caught`, leaverTip));
+dash.draw('lead-buckets', (el) => cpHBars(el, 'lead_buckets', 'group', [{key: 'churners', color: (d) => (d.group.startsWith('Caught') ? dash.colors[0] : dash.colors[1])}],
+  (d) => `${fmt(d.churners)} (${P(d.share_pct)})`, (d) => [['Churners', fmt(d.churners)], ['Share of all churners', P(d.share_pct)]], (d) => d.example));
 dash.draw('notice', (el) => cpHBars(el, 'notice', 'notice', [{key: 'caught', color: dash.colors[0]}], (d) => `${fmt(d.caught)} (${P(d.share_pct)})`,
   (d) => [['Caught leavers', fmt(d.caught)], ['Share of caught leavers', P(d.share_pct)]]));
 
@@ -179,7 +181,7 @@ pickPct('s-d30', 'cohort_funnel', (r) => r.key === 'early30', 'pct_label');
 pickPct('s-d45', 'cohort_funnel', (r) => r.key === 'early45', 'pct_label');
 dash.draw('seg-table', (tb) => fillTable(tb, 'segments', [['segment', 'l'], ['customers'], ['leavers'], ['leave_rate_pct', 'pct'], ['caught'], ['missed'], ['recall_pct', 'pct'], ['flagged'], ['false_alarms'], ['precision_pct', 'pct']], 1000));
 const EXPLORER_LIMIT = 300;
-dash.draw('explorer', (tb) => fillTable(tb, 'explorer', [['customer'], ['status', 'l'], ['leave_day'], ['warn_day'], ['first_flag_day'], ['best_rank_pct', 'pct2'], ['reason', 'l'], ['platform', 'l'], ['city', 'l'], ['basket', 'l'], ['rent', 'l'], ['later', 'l']], EXPLORER_LIMIT));
+dash.draw('explorer', (tb) => fillTable(tb, 'explorer', [['customer'], ['status', 'l'], ['leave_day'], ['first_flag_day'], ['days_before'], ['lead_bucket', 'l'], ['warn_day'], ['best_rank_pct', 'pct2'], ['reason', 'l'], ['platform', 'l'], ['city', 'l'], ['basket', 'l'], ['rent', 'l'], ['later', 'l']], EXPLORER_LIMIT));
 dash.draw('explorer-count', (el) => {
   const s = dash.data('explorer'); el.classList.remove('dash-skeleton');
   if (s.status !== 'ok' || !s.data) { el.textContent = '—'; return; }

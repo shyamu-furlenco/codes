@@ -176,6 +176,55 @@ rep(m, "#  MLFLOW: log this run", '"customer_pr_auc": float(CUSTOMER_PR_AUC), "c
     '                                "catch10_45plus_days_early_pct": float(CATCH_FUNNEL.set_index("share %").loc[10.0, "45+ days % of churners"])})')
 json.dump(m, open("out90/churn_90d_model.ipynb", "w"), indent=1)
 
+# ---- per-customer lead time (17/18-Dec): for each churner, when the model first flagged them and how many days before asking ----
+LEAD_CODE = """
+# ---- PER-CUSTOMER LEAD TIME: for every churner, the first checkpoint the model flagged them on (riskiest LEAD_SHARE of that day's
+#      active customers) and how many days before their return request that was. Example: asked on day 85, first flagged on day 15
+#      = 70 days before asking -> bucket "60+ days". Also the first flag day at every other call share and their riskiest rank.
+LEAD_SHARE = 0.10
+pre_ = dr[dr["req"].ge(dr["scoring_day"])].assign(pct=lambda x: 100 * x["rank"] / x["n_day"])     # churner rows on or before the request day
+def lead_bucket(first_day, req_day, scored):
+    gap = req_day - first_day
+    return pd.Series(np.select([first_day.notna() & (gap >= 60), first_day.notna() & (gap >= 45), first_day.notna() & (gap >= 30),
+                                first_day.notna() & (gap >= 15), first_day.notna(), req_day < min(SCORING_DAYS), ~scored],
+                               ["caught 60+ days before", "caught 45-59 days before", "caught 30-44 days before", "caught 15-29 days before",
+                                "caught under 15 days before", f"asked before day {min(SCORING_DAYS)} (first checkpoint)", "not scored (not eligible)"],
+                               "not caught"), index=first_day.index)
+LEAD_ORDER = ["caught 60+ days before", "caught 45-59 days before", "caught 30-44 days before", "caught 15-29 days before", "caught under 15 days before",
+              "not caught", f"asked before day {min(SCORING_DAYS)} (first checkpoint)", "not scored (not eligible)"]
+CHURNER_LEAD = pd.DataFrame(index=pd.Index(chs.index, name="user_id"))
+CHURNER_LEAD["joined"] = pd.to_datetime(kr.set_index("user_id")["acquired"]).reindex(CHURNER_LEAD.index).dt.date
+CHURNER_LEAD["request_day"] = chs.astype(int)
+scored_ = CHURNER_LEAD.index.isin(pre_["user_id"])
+lead_counts_ = {}
+for sh in CATCH_SHARES:
+    f_ = pre_[pre_["rank"] <= sh * pre_["n_day"]].groupby("user_id")["scoring_day"].min().reindex(CHURNER_LEAD.index)
+    CHURNER_LEAD[f"first_flag_day_top{int(100 * sh)}"] = f_
+    lead_counts_[f"riskiest {int(100 * sh)}%"] = lead_bucket(f_, CHURNER_LEAD["request_day"], scored_).value_counts()
+main_ = CHURNER_LEAD[f"first_flag_day_top{int(100 * LEAD_SHARE)}"]
+CHURNER_LEAD["days_before_asking"] = CHURNER_LEAD["request_day"] - main_
+CHURNER_LEAD["lead_bucket"] = lead_bucket(main_, CHURNER_LEAD["request_day"], scored_)
+best_ = pre_.sort_values(["pct", "scoring_day"]).drop_duplicates("user_id").set_index("user_id")
+CHURNER_LEAD["best_rank_pct"] = best_["pct"].reindex(CHURNER_LEAD.index).round(2)
+CHURNER_LEAD["best_rank_day"] = best_["scoring_day"].reindex(CHURNER_LEAD.index)
+CHURNER_LEAD = CHURNER_LEAD.reset_index().sort_values(["days_before_asking", "best_rank_pct"], ascending=[False, True], na_position="last")
+LEAD_TABLE = pd.DataFrame(lead_counts_).reindex(LEAD_ORDER).fillna(0).astype(int)
+LEAD_TABLE.loc["all churners"] = LEAD_TABLE.sum()
+print(f"\\nPER-CUSTOMER LEAD TIME: {len(CHURNER_LEAD):,} churners; days before asking = request day minus the first checkpoint flagged on")
+print(f"churners in each bucket, by call share (the CHURNER_LEAD table uses the riskiest {int(100 * LEAD_SHARE)}%):")
+print(LEAD_TABLE.to_string())
+show_ = CHURNER_LEAD.drop(columns="user_id") if not globals().get("SHOW_IDS", True) else CHURNER_LEAD
+if "display" in globals():
+    display(show_)
+else:
+    print(show_.head(10).to_string(index=False))
+"""
+i = idx(m, "#  4. RESULTS"); s_ = src(m, i); m["cells"][i]["source"] = (s_.rstrip("\n") + "\n" + LEAD_CODE).splitlines(True)
+rep(m, "#  MLFLOW: log this run", '"early_catch_by_when_left": CATCH_LEFT, "early_catch_per_customer": CATCH_CUSTOMER, "cohort_funnel": CATCH_FUNNEL}.items():',
+    '"early_catch_by_when_left": CATCH_LEFT, "early_catch_per_customer": CATCH_CUSTOMER, "cohort_funnel": CATCH_FUNNEL,\n'
+    '                                "churner_lead_time": CHURNER_LEAD, "lead_buckets": LEAD_TABLE.reset_index(names="bucket")}.items():')
+json.dump(m, open("out90/churn_90d_model.ipynb", "w"), indent=1)
+
 c = load("checks"); rename(c); rep(c, "fig.suptitle(", 'churn request in the next window"', 'churn request ' + 'by day {CHURN_DAYS}"' if False else 'churn request in the label window"'); json.dump(c, open("out90/churn_90d_checks.ipynb", "w"), indent=1)
 h = load("history"); rename(h, code_only=True)
 t = src(h, 2); k_ = t.index("| v20 | 17-Dec |"); e_ = t.index("\n", k_)

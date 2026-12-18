@@ -126,15 +126,15 @@ leaverGroup('By day they asked', 'by_week', ['Days 0-14', 'Days 15-29', 'Days 30
   (r) => { const d = Number(r.leave_day); return d <= 14 ? 'Days 0-14' : d <= 29 ? 'Days 15-29' : d <= 44 ? 'Days 30-44' : d <= 59 ? 'Days 45-59' : d <= 74 ? 'Days 60-74' : 'Days 75-90'; });
 
 dash.calc('notice', {
-  inputs: ['customers'], title: 'Warning given by caught leavers', description: 'Days from the first checkpoint a leaver was flagged on to their request.',
+  inputs: ['customers'], title: 'Days before asking, caught leavers', description: 'Caught leavers by days from the first checkpoint they were flagged on to their return request: 60+, 45-59, 30-44, 15-29, under 15.',
   fn: (customers) => {
     const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
     const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75];
-    const bins = ['Under 15 days', '15-29 days', '30-44 days', '45 days or more'], c = Object.fromEntries(bins.map((b) => [b, 0])); let n = 0;
+    const bins = ['60+ days', '45-59 days', '30-44 days', '15-29 days', 'Under 15 days'], c = Object.fromEntries(bins.map((b) => [b, 0])); let n = 0;
     for (const r of rows) {
       if (Number(r.leaver) !== 1) continue;
       const first = days.find((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day) && Number(r[`pct_d${d}`]) <= share); if (first == null) continue;
-      const g = Number(r.leave_day) - first; n++; c[g < 15 ? bins[0] : g < 30 ? bins[1] : g < 45 ? bins[2] : bins[3]]++;
+      const g = Number(r.leave_day) - first; n++; c[g >= 60 ? bins[0] : g >= 45 ? bins[1] : g >= 30 ? bins[2] : g >= 15 ? bins[3] : bins[4]]++;
     }
     return bins.map((b) => ({notice: b, caught: c[b], share_pct: n ? Math.round(1000 * c[b] / n) / 10 : 0}));
   }
@@ -151,11 +151,14 @@ dash.calc('explorer', {
       const first = sd.find((d) => Number(r[`pct_d${d}`]) <= share) ?? null, f = first != null;
       const status = l ? (f ? 'Caught' : !sd.length ? 'Missed: asked before the first checkpoint' : r.warn_day == null ? 'Missed: no warning in the app'
         : !sd.some((d) => d > Number(r.warn_day)) ? 'Missed: warned after the last checkpoint' : 'Missed: warning seen, risk score below the cut') : (f ? 'False alarm' : 'Not flagged');
-      if (!(view === 'all' ? l : view === 'missed' ? l && !f : view === 'caught' ? l && f : !l && f)) continue;
-      out.push({customer: r.customer, status, leave_day: l ? Number(r.leave_day) : null, warn_day: r.warn_day == null ? null : Number(r.warn_day), first_flag_day: first,
+      const gap = l && f ? Number(r.leave_day) - first : null;
+      const bucket = !l ? '' : f ? (gap >= 60 ? '60+ days before' : gap >= 45 ? '45-59 days before' : gap >= 30 ? '30-44 days before' : gap >= 15 ? '15-29 days before' : 'Under 15 days before') : 'Not caught';
+      const BV = {b60: '60+ days before', b45: '45-59 days before', b30: '30-44 days before', b15: '15-29 days before', b0: 'Under 15 days before'};
+      if (!(BV[view] ? bucket === BV[view] : view === 'all' ? l : view === 'missed' ? l && !f : view === 'caught' ? l && f : !l && f)) continue;
+      out.push({customer: r.customer, status, leave_day: l ? Number(r.leave_day) : null, warn_day: r.warn_day == null ? null : Number(r.warn_day), first_flag_day: first, days_before: gap, lead_bucket: bucket,
         best_rank_pct: best == null ? null : Math.round(best * 100) / 100, reason: r.reason || '', platform: r.platform, city: r.city, basket: r.basket, rent: r.rent, later: r.later});
     }
-    return out.sort((a, b) => (a.best_rank_pct ?? 999) - (b.best_rank_pct ?? 999));
+    return out.sort((a, b) => (b.days_before ?? -1) - (a.days_before ?? -1) || (a.best_rank_pct ?? 999) - (b.best_rank_pct ?? 999));
   }
 });
 
@@ -209,5 +212,27 @@ dash.calc('cohort_funnel', {
       ['early45', 'Flagged 45+ days before asking', e45, pc(e45, L.length), 'of churners', 'flagged 30 to 44 days before they asked']];
     return steps.map(([key, step, n, lp, lof, why], i) => ({key, step, customers: n, pct_label: lp, pct_of: lof, pct_of_first: pc(n, steps[0][2]),
       pct_of_previous: i ? pc(n, steps[i - 1][2]) : 100, dropped: i ? steps[i - 1][2] - n : 0, why_dropped: why, share_pct: share}));
+  }
+});
+
+dash.calc('lead_buckets', {
+  inputs: ['customers'], title: 'Every churner by days before asking',
+  description: 'Each customer who asked to return within 90 days, by how many days before the request the model first flagged them (request day minus the first checkpoint flagged on), or why they were not caught.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75];
+    const order = [['Caught 60+ days before', 'e.g. asked on day 85, flagged on day 15 (70 days)'], ['Caught 45-59 days before', 'e.g. asked on day 85, flagged on day 30 (55 days)'],
+      ['Caught 30-44 days before', 'e.g. asked on day 85, flagged on day 45 (40 days)'], ['Caught 15-29 days before', 'e.g. asked on day 85, flagged on day 60 (25 days)'],
+      ['Caught under 15 days before', 'e.g. asked on day 85, flagged on day 75 (10 days)'], ['Not caught', 'scored before asking but never inside the cut'],
+      ['Asked before the first checkpoint', 'asked to return before day 15'], ['Not scored', 'no checkpoint row (not eligible)']];
+    const c = Object.fromEntries(order.map(([o]) => [o, 0])); let n = 0;
+    for (const r of rows) {
+      if (Number(r.leaver) !== 1) continue; n++;
+      const ld = Number(r.leave_day), sd = days.filter((d) => r[`pct_d${d}`] != null && d <= ld), first = sd.find((d) => Number(r[`pct_d${d}`]) <= share);
+      const k = first != null ? ((g) => (g >= 60 ? order[0][0] : g >= 45 ? order[1][0] : g >= 30 ? order[2][0] : g >= 15 ? order[3][0] : order[4][0]))(ld - first)
+        : sd.length ? order[5][0] : ld < 15 ? order[6][0] : order[7][0];
+      c[k]++;
+    }
+    return order.map(([group, example]) => ({group, churners: c[group], share_pct: n ? Math.round(1000 * c[group] / n) / 10 : 0, example}));
   }
 });

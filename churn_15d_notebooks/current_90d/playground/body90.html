@@ -61,11 +61,16 @@
           <div class="cp-chart" data-draw="catch-day" data-source="caught_by_day" id="catch-day"></div>
         </section>
         <section class="cp-card" id="notice-card" data-embeddable>
-          <h2>Days before asking that caught leavers were flagged</h2>
-          <p class="cp-sub">The day they asked to return minus the first checkpoint they were flagged on. "30-44 days" plus "45 days or more" = caught 30+ days before asking.</p>
+          <h2>Days before asking, caught leavers</h2>
+          <p class="cp-sub">The day they asked to return minus the first checkpoint they were flagged on. 60+ plus 45-59 = flagged 45+ days before asking; add 30-44 for 30+ days.</p>
           <div class="cp-chart" data-draw="notice" data-source="notice" id="notice"></div>
         </section>
       </div>
+      <section class="cp-card" id="lead-card" data-embeddable>
+        <h2>Every churner by days before asking</h2>
+        <p class="cp-sub">Each customer who asked to return within 90 days sits in one group: how many days before their request the model first flagged them, or why it did not. Days before asking = request day minus the first checkpoint flagged on. A customer who asked on day 85 and was flagged on day 15 had 70 days to act, so sits in "60+". Hover a bar for an example; pick a group under Show in the customer explorer to list those customers.</p>
+        <div class="cp-chart" data-draw="lead-buckets" data-source="lead_buckets" id="lead-buckets"></div>
+      </section>
       <section class="cp-card" id="share-card" data-embeddable>
         <h2>Scores at every call share</h2>
         <p class="cp-sub">Per customer: a customer counts once if flagged on any checkpoint before asking. Calls = flags summed over the five checkpoints. Accuracy is next to "always say no churn" (about 84% per customer), so read it only as up or down. Follows the focus filter.</p>
@@ -153,18 +158,18 @@
 
       <section class="cp-card" id="explorer-card" data-embeddable>
         <h2>Customer explorer</h2>
-        <p class="cp-sub">One row per customer (numbered, no ids). Best rank is the customer's riskiest checkpoint before asking, as the share of that day's active customers at or above them; lower is riskier.</p>
+        <p class="cp-sub">One row per customer (numbered, no ids). Days before asking = asked on day minus first flagged day (at the share chosen at the top). Best rank is the customer's riskiest checkpoint before asking, as the share of that day's active customers at or above them; lower is riskier.</p>
         <div class="cp-controls">
           <label for="cp-view">Show
             <select class="dash-select" id="cp-view" aria-label="Customers to show">
-              <option value="missed">Missed leavers</option><option value="caught">Caught leavers</option><option value="false">False alarms</option><option value="all">All leavers</option>
+              <option value="missed">Missed leavers</option><option value="caught">Caught leavers</option><option value="b60">Caught 60+ days before asking</option><option value="b45">Caught 45-59 days before</option><option value="b30">Caught 30-44 days before</option><option value="b15">Caught 15-29 days before</option><option value="b0">Caught under 15 days before</option><option value="false">False alarms</option><option value="all">All leavers</option>
             </select>
           </label>
         </div>
         <p class="cp-count" data-draw="explorer-count" data-source="explorer">—</p>
         <div class="cp-tablewrap">
           <table class="cp-table" data-source="explorer" data-row-key="customer" id="explorer">
-            <thead><tr><th class="l" data-field="customer">Customer</th><th class="l" data-field="status">Status</th><th data-field="leave_day">Asked on day</th><th data-field="warn_day">First return page, day</th><th data-field="first_flag_day">First flagged, day</th><th data-field="best_rank_pct">Best rank %</th><th class="l" data-field="reason">Reason</th><th class="l" data-field="platform">Platform</th><th class="l" data-field="city">City</th><th class="l" data-field="basket">Basket</th><th class="l" data-field="rent">Rent</th><th class="l" data-field="later">Outcome</th></tr></thead>
+            <thead><tr><th class="l" data-field="customer">Customer</th><th class="l" data-field="status">Status</th><th data-field="leave_day">Asked on day</th><th data-field="first_flag_day">First flagged, day</th><th data-field="days_before">Days before asking</th><th class="l" data-field="lead_bucket">Bucket</th><th data-field="warn_day">First return page, day</th><th data-field="best_rank_pct">Best rank %</th><th class="l" data-field="reason">Reason</th><th class="l" data-field="platform">Platform</th><th class="l" data-field="city">City</th><th class="l" data-field="basket">Basket</th><th class="l" data-field="rent">Rent</th><th class="l" data-field="later">Outcome</th></tr></thead>
             <tbody data-draw="explorer"></tbody>
           </table>
         </div>
