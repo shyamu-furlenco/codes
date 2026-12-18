@@ -6,6 +6,7 @@ def src(nb, i): return "".join(nb["cells"][i]["source"])
 def idx(nb, key): return next(i for i, c in enumerate(nb["cells"]) if c["cell_type"] == "code" and key in "".join(c["source"]))
 def rep(nb, key, old, new, count=1):
     i = idx(nb, key); s = src(nb, i); assert s.count(old) == count, (key, old[:90], s.count(old)); nb["cells"][i]["source"] = s.replace(old, new).splitlines(True)
+def code_cell(text): return {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": text.splitlines(True)}
 def rename(nb, code_only=False):
     for c in nb["cells"]:
         if code_only and c["cell_type"] != "code": continue
@@ -224,6 +225,81 @@ rep(m, "#  MLFLOW: log this run", '"early_catch_by_when_left": CATCH_LEFT, "earl
     '"early_catch_by_when_left": CATCH_LEFT, "early_catch_per_customer": CATCH_CUSTOMER, "cohort_funnel": CATCH_FUNNEL,\n'
     '                                "churner_lead_time": CHURNER_LEAD, "lead_buckets": LEAD_TABLE.reset_index(names="bucket")}.items():')
 json.dump(m, open("out90/churn_90d_model.ipynb", "w"), indent=1)
+
+# ---- 18-Dec: optional block "cart and checkout" (built always; in CURRENT_BLOCKS only if it passes the strict test) ----
+CART = """# =============================================================================
+#  OPTIONAL BLOCK: CART AND CHECKOUT   added 18-Dec-2026 (churn_90d)
+#  TO USE IT IN THE MODEL: keep "cart and checkout" in CURRENT_BLOCKS in the Settings cell (it is always built).
+#
+#    source  : MoEngage events of the cohort (same table, IST-day and export-day rules as the app-behaviour cell)
+#    families and features (each: events on days 0..S-1 exported before S, and days from the last one to S, 999 = never):
+#      cart_view        Cart Viewed, Go To Cart, Product Added to Cart
+#      checkout         Order Summary Loaded (the checkout summary of a new order)
+#      order_placed     Order Placed
+#    plus checkout_no_order_days: days before S with a checkout visit and no order placed that day (abandoned checkout)
+#    why     : customers who keep shopping and add orders after joining are building their home with us; customers who reach
+#              checkout and stop, or never come back to the cart, may be losing interest
+# =============================================================================
+CART_BLOCK = "cart and checkout"
+CART_FAMILIES = {"cart_view": ["Cart Viewed", "Go To Cart", "Product Added to Cart"], "checkout": ["Order Summary Loaded"], "order_placed": ["Order Placed"]}
+CART_FEATURES = [f"{fam}_{col}" for fam in CART_FAMILIES for col in ["events", "days_since_last"]] + ["checkout_no_order_days"]
+CART_FAMILY_OF = {e_: fam for fam, evs in CART_FAMILIES.items() for e_ in evs}
+
+# ---- Spark reads (replaced in local tests) ----
+cart_daily = (spark.table(MOE_EVENTS)
+              .select("moengage_user_id", "event", "event_timestamp", "export_day")
+              .filter(F.col("event").isin(list(CART_FAMILY_OF))
+                      & (F.col("export_day") >= d(pd.Timestamp(ACQ_FROM) - pd.Timedelta(days=1)))
+                      & (F.col("export_day") <= d(DATA_END + pd.Timedelta(days=3))))
+              .join(moe_users, "moengage_user_id")
+              .withColumn("day", F.to_date(F.from_utc_timestamp("event_timestamp", "Asia/Kolkata")))
+              .groupBy("user_id", "event", "day", "export_day").agg(F.count("*").alias("events"))
+              .toPandas())
+
+# ---- pandas from here: days 0-90 after joining, customers with a MoEngage id ----
+cd_ = cart_daily.assign(day=pd.to_datetime(cart_daily["day"])).merge(k[["user_id", "acquired"]], on="user_id")
+cd_["day_n"] = (cd_["day"] - cd_["acquired"]).dt.days
+cd_["avail_n"] = (pd.to_datetime(cd_["export_day"]) - cd_["acquired"]).dt.days
+cd_ = cd_[cd_["day_n"].between(0, CHURN_DAYS) & (cd_["day"] <= DATA_END) & cd_["user_id"].isin(seen["user_id"])]
+CART_DAILY = cd_.assign(family=cd_["event"].map(CART_FAMILY_OF)).groupby(["user_id", "family", "day_n", "avail_n"], as_index=False)["events"].sum()
+# abandoned checkout days: a checkout visit and no order that day (visible once both families' events of that day are exported)
+dd_ = CART_DAILY.pivot_table(index=["user_id", "day_n"], columns="family", values=["events", "avail_n"], aggfunc={"events": "sum", "avail_n": "max"}).fillna(0)
+ABANDON = dd_[(dd_[("events", "checkout")] > 0) & (dd_[("events", "order_placed")].reindex(dd_.index, fill_value=0) == 0)] if ("events", "order_placed") in dd_.columns else dd_[dd_[("events", "checkout")] > 0]
+ABANDON = pd.DataFrame({"avail_n": ABANDON["avail_n"].max(axis=1).to_numpy()}, index=ABANDON.index).reset_index()
+print(f"cart and checkout: {len(CART_DAILY):,} customer-family-days; customers per family: "
+      + ", ".join(f"{f_} {n:,}" for f_, n in CART_DAILY.groupby("family")["user_id"].nunique().items()) + f"; abandoned-checkout days {len(ABANDON):,}")
+
+def build_cart_checkout(keys):
+    \"\"\"Per (user_id, S): events of each family on days 0..S-1 (exported before S), days from the last one to S (999 = never),
+    and the number of abandoned-checkout days before S.\"\"\"
+    x = CART_DAILY.merge(keys, on="user_id")
+    x = x[(x["day_n"] < x["S"]) & (x["avail_n"] < x["S"])]
+    g = x.groupby(["user_id", "S", "family"])
+    out = pd.concat({"events": g["events"].sum(), "days_since_last": (x["S"] - x["day_n"]).groupby([x["user_id"], x["S"], x["family"]]).min()}, axis=1).unstack("family")
+    out.columns = [f"{fam}_{col}" for col, fam in out.columns]
+    a = ABANDON.merge(keys, on="user_id"); a = a[(a["day_n"] < a["S"]) & (a["avail_n"] < a["S"])]
+    out = out.join(a.groupby(["user_id", "S"]).size().rename("checkout_no_order_days"), how="outer")
+    out = out.reindex(index=pd.MultiIndex.from_frame(keys[["user_id", "S"]]), columns=CART_FEATURES)
+    for c_ in CART_FEATURES:
+        out[c_] = out[c_].fillna(NEVER if c_.endswith("days_since_last") else 0)
+    return out.astype(int)
+
+OPTIONAL_BLOCKS[CART_BLOCK] = {"features": CART_FEATURES, "build": build_cart_checkout}
+print(f"block '{CART_BLOCK}' registered: {CART_FEATURES}")
+"""
+for nb_ in (m, o):
+    a_ = idx(nb_, "#  OPTIONAL BLOCK: ORDER-SYSTEM EVENTS")
+    nb_["cells"][a_ + 1:a_ + 1] = [code_cell(CART)]
+    rep(nb_, "#  1. SETTINGS", 'ALL_BLOCK_NAMES = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour", "account actions", "product mix", "order system events"]',
+        'ALL_BLOCK_NAMES = ["service requests", "days since joining", "checkout facts", "upsell orders", "app behaviour", "account actions", "product mix", "order system events", "cart and checkout"]')
+json.dump(m, open("out90/churn_90d_model.ipynb", "w"), indent=1); json.dump(o, open("out90/churn_90d_oot_test.ipynb", "w"), indent=1)
+
+# ---- 18-Dec: out-of-time notebook = train July, test August + September joiners (final 90-day outcomes only) ----
+rep(o, "#  1. SETTINGS", 'ACQ_FROM, ACQ_TO = "2026-07-01", "2026-08-31"', 'ACQ_FROM, ACQ_TO = "2026-07-01", "2026-09-30"')
+rep(o, "#  1. SETTINGS", 'TEST_MONTHS = ["2026-08"]', 'TEST_MONTHS = ["2026-08", "2026-09"]   # rows count only once their 90-day outcome is final (Sep: joined by about 12 Sep with data to 17 Dec)')
+rep(o, "#  1. SETTINGS", 'CHANGE = "Out-of-time test of the 90-day model: train July joiners, test August joiners (final labels) on checkpoints 15-75"',
+    'CHANGE = "Out-of-time test of the 90-day model: train July joiners, test August and September joiners (final labels) on checkpoints 15-75"')
+json.dump(o, open("out90/churn_90d_oot_test.ipynb", "w"), indent=1)
 
 c = load("checks"); rename(c); rep(c, "fig.suptitle(", 'churn request in the next window"', 'churn request ' + 'by day {CHURN_DAYS}"' if False else 'churn request in the label window"'); json.dump(c, open("out90/churn_90d_checks.ipynb", "w"), indent=1)
 h = load("history"); rename(h, code_only=True)
