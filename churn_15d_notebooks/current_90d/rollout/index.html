@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Churn model rollout plan</title>
+<meta name="claude:search" content="A one-page route map of a churn model rollout plan: from the model already built and tested, through a live trial where half of the flagged customers are called and half are not, to two decision checkpoints. Readers follow the route, see why the model is not switched on for everyone yet, how big the trial is, who does what and when, and the pass marks. Styled like a survey map with a legend panel; also a process diagram, flowchart or roadmap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#0d1c24);--land:light-dark(#fbfbf2,#14262e);--ct:light-dark(#a8551b,#e0965e);--ink:light-dark(#13242e,#e9f1ef);--mut:light-dark(#46565f,#a3b6bc);--rt:light-dark(#d6127e,#ff5aa8);--line:light-dark(#d9d6c4,#2c434c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin-inline:auto}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 14px}
+h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 18px;max-width:30ch}
+h3{font-weight:800;font-size:19px;line-height:1.2;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.hero{background:var(--sea)}
+.hero .in{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1050px){.hero .in{grid-template-columns:330px minmax(0,1fr);align-items:start}}
+.panel{background:var(--land);border:1.5px solid var(--ct);border-radius:18px;padding:22px;outline:1px solid color-mix(in srgb,var(--ct) 35%,transparent);outline-offset:-8px}
+.lede{font-size:17px}
+.do{margin:0 0 16px;padding-left:1.3em}
+.do li{margin-bottom:8px}
+.key{display:grid;gap:8px;font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px}
+.key span{display:flex;align-items:center;gap:10px}
+.key svg{flex:none}
+figure{margin:0}
+.map{overflow-x:auto;border-radius:18px}
+.map svg{display:block;width:100%;min-width:880px;height:auto}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px;max-width:80ch}
+svg .b{font:700 15px Overpass,system-ui,sans-serif;fill:var(--ink)}
+svg .m{font:400 13px Overpass,system-ui,sans-serif;fill:var(--mut)}
+svg .z{font:800 18px Overpass,system-ui,sans-serif;fill:var(--ct)}
+.why{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.why div{border-top:3px solid var(--ink);padding-top:12px}
+.why p{font-size:16px}
+.alt{background:var(--sea)}
+.flow{display:grid;gap:10px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:12px;align-items:center}
+.row b{font-weight:700}
+.bar{height:34px;background:var(--ink);border-radius:4px;display:flex;align-items:center;padding-inline:10px;color:var(--land);font-weight:700;white-space:nowrap}
+.bar.c{background:var(--rt)}
+.bar.h{background:transparent;color:var(--ink);border:2px dashed var(--rt)}
+.note{font-size:14px;color:var(--mut)}
+.figs{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.fig .n{font-weight:800;font-size:clamp(40px,5vw,56px);line-height:1;color:var(--rt)}
+.fig p{font-size:15px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mut);font-size:14px}
+td:first-child{white-space:nowrap;font-weight:700}
+.pass{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.pass div{background:var(--land);border:1.5px solid var(--ct);border-radius:14px;padding:18px}
+.pass ul{margin:0;padding-left:1.2em}
+.pass li{margin-bottom:6px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero">
+<div class="in">
+  <aside class="panel">
+    <h1>Churn model rollout plan</h1>
+    <p class="lede">Short answer: the model is good enough to <b>try</b>, but not yet to switch on for everyone. First run a small, fair trial on January's new customers.</p>
+    <h3>What you do this week</h3>
+    <ol class="do">
+      <li>Refresh your Databricks access token, so I can put the live scoring notebook in your folder.</li>
+      <li>Ask the retention team lead whether they can call about 1,300 customers from January's joiners, and agree to leave the other half uncalled.</li>
+      <li>Tell me to build the live scoring notebook.</li>
+    </ol>
+    <div class="key" aria-label="Map key">
+      <span><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="var(--rt)"/></svg>Done</span>
+      <span><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="var(--land)" stroke="var(--rt)" stroke-width="3"/></svg>Still to build or run</span>
+      <span><svg width="22" height="22" aria-hidden="true"><rect x="5" y="5" width="12" height="12" transform="rotate(45 11 11)" fill="var(--ct)"/></svg>Decision point</span>
+      <span><svg width="40" height="22" aria-hidden="true"><line x1="2" y1="11" x2="38" y2="11" stroke="var(--rt)" stroke-width="3" stroke-dasharray="6 5"/></svg>Customers we deliberately don't call</span>
+    </div>
+  </aside>
+
+  <figure>
+    <div class="map">
+    <svg viewBox="0 0 1200 840" role="img" aria-label="Route map of the rollout: the model is built and frozen; for every new customer it scores them on days 15, 30, 45, 60 and 75, picks the riskiest 10 percent without repeats, and splits them by coin flip into called and not called; both groups are watched to day 90 and compared, with decision checks in mid-February and early May.">
+      <rect width="1200" height="840" fill="var(--sea)"/>
+      <g fill="var(--land)" stroke="var(--ct)" stroke-width="1.5">
+        <rect x="40" y="30" width="1120" height="220" rx="26"/>
+        <rect x="40" y="280" width="1120" height="260" rx="26"/>
+        <rect x="40" y="570" width="1120" height="250" rx="26"/>
+      </g>
+      <g fill="none" stroke="var(--ct)" stroke-opacity=".3">
+        <rect x="50" y="40" width="1100" height="200" rx="18"/>
+        <rect x="50" y="290" width="1100" height="240" rx="18"/>
+        <rect x="50" y="580" width="1100" height="230" rx="18"/>
+      </g>
+      <text class="z" x="72" y="70">Already done (November–December)</text>
+      <text class="z" x="1128" y="320" text-anchor="end">For every new customer (to build)</text>
+      <text class="z" x="1128" y="610" text-anchor="end">Measure, then decide (February–May)</text>
+
+      <g fill="none" stroke="var(--rt)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M160 140 H1040 Q1100 140 1100 200 V320 Q1100 380 1040 380 H160 V560"/>
+        <path d="M160 560 Q160 640 220 640 H440 Q520 640 520 690"/>
+        <path d="M160 560 V690 Q160 740 210 740 H440 Q520 740 520 690" stroke-dasharray="10 8"/>
+        <path d="M520 690 H1060"/>
+      </g>
+      <g fill="var(--rt)">
+        <polygon points="285,134 295,140 285,146"/><polygon points="545,134 555,140 545,146"/><polygon points="805,134 815,140 805,146"/>
+        <polygon points="900,374 890,380 900,386"/><polygon points="690,374 680,380 690,386"/><polygon points="480,374 470,380 480,386"/><polygon points="270,374 260,380 270,386"/>
+        <polygon points="615,684 625,690 615,696"/><polygon points="805,684 815,690 805,696"/><polygon points="975,684 985,690 975,696"/>
+      </g>
+      <text class="m" x="1112" y="266">go live</text>
+      <text class="m" x="174" y="500">half and half</text>
+
+      <g fill="var(--rt)">
+        <circle cx="160" cy="140" r="12"/><circle cx="420" cy="140" r="12"/><circle cx="680" cy="140" r="12"/><circle cx="940" cy="140" r="12"/>
+      </g>
+      <g fill="var(--land)" stroke="var(--rt)" stroke-width="4">
+        <circle cx="1000" cy="380" r="11"/><circle cx="790" cy="380" r="11"/><circle cx="580" cy="380" r="11"/><circle cx="370" cy="380" r="11"/>
+        <circle cx="160" cy="380" r="13"/><circle cx="160" cy="380" r="5" fill="var(--rt)" stroke="none"/>
+        <circle cx="260" cy="640" r="11"/><circle cx="260" cy="740" r="11"/><circle cx="520" cy="690" r="11"/><circle cx="720" cy="690" r="11"/>
+      </g>
+      <g fill="var(--ct)" stroke="var(--land)" stroke-width="3">
+        <rect x="-12" y="-12" width="24" height="24" transform="translate(900 690) rotate(45)"/>
+        <rect x="-12" y="-12" width="24" height="24" transform="translate(1060 690) rotate(45)"/>
+      </g>
+
+      <g text-anchor="middle">
+        <text class="b" x="160" y="180">Collect signals</text><text class="m" x="160" y="199">app use, orders, complaints</text>
+        <text class="b" x="420" y="180">Learn from July</text><text class="m" x="420" y="199">18,129 new customers</text>
+        <text class="b" x="680" y="180">Test on Aug and Sep</text><text class="m" x="680" y="199">37% of those flagged left</text>
+        <text class="b" x="940" y="180">Freeze the model</text><text class="m" x="940" y="199">21 Dec, no more changes</text>
+
+        <text class="b" x="1000" y="420">Customer joins</text><text class="m" x="1000" y="439">watched for 90 days</text>
+        <text class="b" x="790" y="420">Check-ins</text><text class="m" x="790" y="439">days 15, 30, 45, 60, 75</text>
+        <text class="b" x="580" y="420">Risk score</text><text class="m" x="580" y="439">61 signals into the model</text>
+        <text class="b" x="370" y="420">Riskiest 10%</text><text class="m" x="370" y="439">skip anyone already called</text>
+        <text class="b" x="160" y="338">Coin flip</text><text class="m" x="160" y="357">splits the list</text>
+
+        <text class="b" x="260" y="606">Called by the team</text><text class="m" x="260" y="624">result written down</text>
+        <text class="b" x="260" y="778">Not called</text><text class="m" x="260" y="796">the fair comparison</text>
+        <text class="b" x="720" y="654">Compare</text><text class="m" x="720" y="672">called vs not called</text>
+        <text class="b" x="900" y="732">Check 1, mid-Feb</text><text class="m" x="900" y="751">October test, live scores</text>
+        <text class="b" x="1060" y="646">Check 2, early May</text><text class="m" x="1060" y="664">roll out to all, or stop</text>
+      </g>
+      <text class="b" x="540" y="732">Wait to day 90</text><text class="m" x="540" y="751">who asked to return?</text>
+    </svg>
+    </div>
+    <figcaption>Follow the pink line from the top left. The top strip is finished. The middle strip is the daily job that still has to be built. The bottom strip is how we find out whether the calls actually keep customers.</figcaption>
+  </figure>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+  <h2>Three things are still unproven, so don't switch it on for everyone yet</h2>
+  <div class="why">
+    <div>
+      <h3>It has never run on live data</h3>
+      <p>Every score so far came from data I pulled and prepared by hand. A live job has to build the same 61 signals from live tables on days 15, 30, 45, 60 and 75. If one is calculated even slightly differently, the scores go wrong with no error message. Think of a recipe tested at home that has never been cooked in the restaurant kitchen.</p>
+    </div>
+    <div>
+      <h3>The final exam isn't marked yet</h3>
+      <p>August and September were looked at during the earlier model work, so they aren't a perfectly fair test. October's new customers were never used for any choice. Their 90 days end in early February, so that result is ready in mid-February.</p>
+    </div>
+    <div>
+      <h3>We don't know whether a call keeps a customer</h3>
+      <p>The model finds who is likely to leave. It can't tell us whether a call changes their mind. The only fair way to find out: call half of the flagged customers, don't call the other half, and compare how many leave.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="in">
+  <h2>The trial: January's new customers, half of the call list called</h2>
+  <div class="flow">
+    <div class="row"><b>New customers in January</b><div class="bar" style="width:100%">about 12,000</div></div>
+    <div class="row"><b>Flagged at some check-in</b><div class="bar" style="width:21.5%">about 2,600</div></div>
+    <div class="row"><b>Called by the team</b><div class="bar c" style="width:10.8%">about 1,300</div></div>
+    <div class="row"><b>Not called</b><div class="bar h" style="width:10.8%">about 1,300</div></div>
+  </div>
+  <p class="note">Estimates: October and November each had about 12,000 new customers, and about 1 in 5 new customers made the list once (21.6% in July, 21.4% in August). Almost half of the calls come at the day-15 check-in.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+  <h2>Why it is worth trying: the model works on months it never learned from</h2>
+  <div class="figs">
+    <div class="fig"><div class="n">37%</div><p>of customers on the call list asked to return within 90 days, in August and in September. Across all new customers it is 16%.</p></div>
+    <div class="fig"><div class="n">49–50%</div><p>of all customers who left were on the list before they asked to return.</p></div>
+    <div class="fig"><div class="n">55%</div><p>fewer calls when nobody is called twice, catching the same leavers.</p></div>
+    <div class="fig"><div class="n">52%</div><p>of the leavers it catches are flagged a month or more before they ask. The rest leave the team less time.</p></div>
+  </div>
+  <p class="note">Riskiest 10% at each check-in, nobody called twice. August, and September 1–12 new customers, scored by the model trained only on July.</p>
+</div>
+</section>
+
+<section class="band alt">
+<div class="in">
+  <h2>Who does what, and when</h2>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>When</th><th>What</th><th>Who</th></tr></thead>
+    <tbody>
+      <tr><td>This week</td><td>Refresh the Databricks access token</td><td>You</td></tr>
+      <tr><td>Early January</td><td>Build the live scoring notebook: 61 signals from live tables, the frozen model, a call list for each check-in, and a coin flip for each customer</td><td>Me</td></tr>
+      <tr><td>Early January</td><td>Run it on past months and confirm it gives the same scores as my tests</td><td>You run it, I check it</td></tr>
+      <tr><td>Early January</td><td>Agree with the retention team: calls per week, the half left uncalled, and how each call's result is written down</td><td>You and the team lead</td></tr>
+      <tr><td>From mid-January</td><td>Trial runs: each check-in day the job writes the list, and the team calls the "call" half</td><td>Call team</td></tr>
+      <tr><td>Every week</td><td>Compare the live scores with a re-run of my test code</td><td>You run it, I check it</td></tr>
+      <tr><td>Mid-February</td><td>Check 1: October test and live scores</td><td>You and me</td></tr>
+      <tr><td>Mid-March</td><td>First look: called vs not called (most January customers near day 75)</td><td>You and me</td></tr>
+      <tr><td>Early May</td><td>Check 2: January's customers have passed day 90, so the final answer</td><td>You and your manager</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+  <h2>Pass marks for the two checks</h2>
+  <div class="pass">
+    <div>
+      <h3>Check 1, mid-February: keep going or fix</h3>
+      <ul>
+        <li>October's call list: about 35% or more ask to return within 90 days (August and September: 37%).</li>
+        <li>The live job's riskiest-10% list matches my test code for at least 9 in 10 customers (suggested target).</li>
+      </ul>
+      <p class="note">If either fails, pause the calls, find the input that is calculated differently, and re-test.</p>
+    </div>
+    <div>
+      <h3>Check 2, early May: roll out to all, or stop</h3>
+      <ul>
+        <li>Called customers leave clearly less than the not-called half: at least 5 points lower, for example 32% against 37% (suggested target). With about 1,300 in each group, a gap that size is big enough to trust.</li>
+      </ul>
+      <p class="note">If it passes, call the whole list for every new customer. If not, the model still finds leavers, but the call itself needs to change before more calls are worth making.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+</body>
+</html>

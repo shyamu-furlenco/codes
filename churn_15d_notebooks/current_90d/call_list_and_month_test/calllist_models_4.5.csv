@@ -1,0 +1,7 @@
+model,cohort,rows,customers,PR-AUC,ROC-AUC,base %,per-checkpoint PR-AUC (mean)
+logistic regression,July (out-of-fold),86663,17876,0.32,0.72,13.1,0.326
+logistic regression,August (out-of-time),77549,16031,0.325,0.717,12.9,0.329
+logistic regression,September 1-12 (out-of-time),35703,7362,0.327,0.731,12.6,0.333
+gradient boosting,July (out-of-fold),86663,17876,0.322,0.72,13.1,0.323
+gradient boosting,August (out-of-time),77549,16031,0.331,0.721,12.9,0.331
+gradient boosting,September 1-12 (out-of-time),35703,7362,0.341,0.74,12.6,0.343

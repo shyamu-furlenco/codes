@@ -1,0 +1,91 @@
+checkpoint,active,calls,list precision %,base rate %,model,cohort,policy
+15,17869,893,33.7,15.8,logistic regression,July (out-of-fold),A
+30,17671,883,47.8,14.8,logistic regression,July (out-of-fold),A
+45,17428,871,48.0,13.6,logistic regression,July (out-of-fold),A
+60,17112,855,56.6,12.0,logistic regression,July (out-of-fold),A
+75,16583,829,48.4,9.1,logistic regression,July (out-of-fold),A
+15,17869,893,33.7,15.8,logistic regression,July (out-of-fold),B
+30,17671,883,45.0,14.8,logistic regression,July (out-of-fold),B
+45,17428,871,35.4,13.6,logistic regression,July (out-of-fold),B
+60,17112,855,37.5,12.0,logistic regression,July (out-of-fold),B
+75,16583,829,25.9,9.1,logistic regression,July (out-of-fold),B
+15,17869,893,33.7,15.8,logistic regression,July (out-of-fold),C
+30,17671,590,49.8,14.8,logistic regression,July (out-of-fold),C
+45,17428,324,48.1,13.6,logistic regression,July (out-of-fold),C
+60,17112,370,61.4,12.0,logistic regression,July (out-of-fold),C
+75,16583,305,48.2,9.1,logistic regression,July (out-of-fold),C
+15,16022,801,36.7,15.7,logistic regression,August (out-of-time),A
+30,15822,791,47.9,14.7,logistic regression,August (out-of-time),A
+45,15612,780,50.6,13.5,logistic regression,August (out-of-time),A
+60,15299,764,58.8,11.7,logistic regression,August (out-of-time),A
+75,14794,739,47.6,8.7,logistic regression,August (out-of-time),A
+15,16022,801,36.6,15.7,logistic regression,August (out-of-time),B
+30,15822,791,41.5,14.7,logistic regression,August (out-of-time),B
+45,15612,780,30.6,13.5,logistic regression,August (out-of-time),B
+60,15299,764,35.9,11.7,logistic regression,August (out-of-time),B
+75,14794,739,25.7,8.7,logistic regression,August (out-of-time),B
+15,16022,801,36.7,15.7,logistic regression,August (out-of-time),C
+30,15822,506,48.0,14.7,logistic regression,August (out-of-time),C
+45,15612,281,46.6,13.5,logistic regression,August (out-of-time),C
+60,15299,381,57.7,11.7,logistic regression,August (out-of-time),C
+75,14794,250,44.4,8.7,logistic regression,August (out-of-time),C
+15,7360,368,35.1,15.1,logistic regression,September 1-12 (out-of-time),A
+30,7269,363,50.4,14.1,logistic regression,September 1-12 (out-of-time),A
+45,7184,359,51.8,13.1,logistic regression,September 1-12 (out-of-time),A
+60,7044,352,55.4,11.4,logistic regression,September 1-12 (out-of-time),A
+75,6846,342,51.5,8.9,logistic regression,September 1-12 (out-of-time),A
+15,7360,368,35.1,15.1,logistic regression,September 1-12 (out-of-time),B
+30,7269,363,45.7,14.1,logistic regression,September 1-12 (out-of-time),B
+45,7184,359,34.3,13.1,logistic regression,September 1-12 (out-of-time),B
+60,7044,352,34.9,11.4,logistic regression,September 1-12 (out-of-time),B
+75,6846,342,21.6,8.9,logistic regression,September 1-12 (out-of-time),B
+15,7360,368,35.1,15.1,logistic regression,September 1-12 (out-of-time),C
+30,7269,235,54.9,14.1,logistic regression,September 1-12 (out-of-time),C
+45,7184,129,48.8,13.1,logistic regression,September 1-12 (out-of-time),C
+60,7044,150,52.7,11.4,logistic regression,September 1-12 (out-of-time),C
+75,6846,94,43.6,8.9,logistic regression,September 1-12 (out-of-time),C
+15,17869,893,35.4,15.8,gradient boosting,July (out-of-fold),A
+30,17671,883,48.0,14.8,gradient boosting,July (out-of-fold),A
+45,17428,871,48.8,13.6,gradient boosting,July (out-of-fold),A
+60,17112,855,54.9,12.0,gradient boosting,July (out-of-fold),A
+75,16583,829,49.5,9.1,gradient boosting,July (out-of-fold),A
+15,17869,893,35.4,15.8,gradient boosting,July (out-of-fold),B
+30,17671,883,43.6,14.8,gradient boosting,July (out-of-fold),B
+45,17428,871,33.5,13.6,gradient boosting,July (out-of-fold),B
+60,17112,855,35.4,12.0,gradient boosting,July (out-of-fold),B
+75,16583,829,28.2,9.1,gradient boosting,July (out-of-fold),B
+15,17869,893,35.4,15.8,gradient boosting,July (out-of-fold),C
+30,17671,483,52.2,14.8,gradient boosting,July (out-of-fold),C
+45,17428,310,49.4,13.6,gradient boosting,July (out-of-fold),C
+60,17112,362,59.7,12.0,gradient boosting,July (out-of-fold),C
+75,16583,354,48.0,9.1,gradient boosting,July (out-of-fold),C
+15,16022,801,41.3,15.7,gradient boosting,August (out-of-time),A
+30,15822,791,49.2,14.7,gradient boosting,August (out-of-time),A
+45,15612,780,50.3,13.5,gradient boosting,August (out-of-time),A
+60,15299,764,58.0,11.7,gradient boosting,August (out-of-time),A
+75,14794,739,47.1,8.7,gradient boosting,August (out-of-time),A
+15,16022,801,41.3,15.7,gradient boosting,August (out-of-time),B
+30,15822,791,38.9,14.7,gradient boosting,August (out-of-time),B
+45,15612,780,31.9,13.5,gradient boosting,August (out-of-time),B
+60,15299,764,33.6,11.7,gradient boosting,August (out-of-time),B
+75,14794,739,24.6,8.7,gradient boosting,August (out-of-time),B
+15,16022,801,41.3,15.7,gradient boosting,August (out-of-time),C
+30,15822,415,48.9,14.7,gradient boosting,August (out-of-time),C
+45,15612,256,47.7,13.5,gradient boosting,August (out-of-time),C
+60,15299,357,57.4,11.7,gradient boosting,August (out-of-time),C
+75,14794,281,42.7,8.7,gradient boosting,August (out-of-time),C
+15,7360,368,38.9,15.1,gradient boosting,September 1-12 (out-of-time),A
+30,7269,363,52.6,14.1,gradient boosting,September 1-12 (out-of-time),A
+45,7184,359,52.1,13.1,gradient boosting,September 1-12 (out-of-time),A
+60,7044,352,56.2,11.4,gradient boosting,September 1-12 (out-of-time),A
+75,6846,342,52.3,8.9,gradient boosting,September 1-12 (out-of-time),A
+15,7360,368,38.9,15.1,gradient boosting,September 1-12 (out-of-time),B
+30,7269,363,43.8,14.1,gradient boosting,September 1-12 (out-of-time),B
+45,7184,359,30.9,13.1,gradient boosting,September 1-12 (out-of-time),B
+60,7044,352,36.6,11.4,gradient boosting,September 1-12 (out-of-time),B
+75,6846,342,21.1,8.9,gradient boosting,September 1-12 (out-of-time),B
+15,7360,368,38.6,15.1,gradient boosting,September 1-12 (out-of-time),C
+30,7269,203,57.6,14.1,gradient boosting,September 1-12 (out-of-time),C
+45,7184,110,50.9,13.1,gradient boosting,September 1-12 (out-of-time),C
+60,7044,150,55.3,11.4,gradient boosting,September 1-12 (out-of-time),C
+75,6846,121,43.8,8.9,gradient boosting,September 1-12 (out-of-time),C
