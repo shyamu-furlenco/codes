@@ -1,0 +1,1130 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+
+.cp { display: grid; gap: var(--cds-gap-lg); font-variant-numeric: tabular-nums; }
+.cp-head h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+.cp-lede { margin: var(--cds-gap-sm) 0 0; max-width: 72ch; line-height: 1.5; }
+.cp-lede b { font-weight: var(--cds-font-weight-medium); }
+.cp-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
+.cp-controls label { display: grid; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-md); }
+.cp-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.cp-tile .cp-k { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cp-tile .cp-v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin-top: var(--cds-gap-xs); }
+.cp-tile .cp-s { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-xs); }
+.cp-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.cp-h { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-md) 0 0; }
+.cp-card h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+.cp-card .cp-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); line-height: 1.45; max-width: 80ch; }
+.cp-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); }
+.cp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cp-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.cp-chart { position: relative; min-height: 120px; }
+.cp-chart svg { display: block; width: 100%; overflow: visible; }
+.cp-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.cp-chart text.cp-cat { fill: var(--color-fg); }
+.cp-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 8px 10px; font-size: var(--cds-font-size-caption); color: var(--color-fg); min-width: 190px; max-width: 280px; z-index: 5; }
+.cp-tip .cp-tt { font-weight: var(--cds-font-weight-medium); margin-bottom: 4px; }
+.cp-tip .cp-tr { display: flex; justify-content: space-between; gap: 12px; color: var(--cds-text-secondary); }
+.cp-tip .cp-tr b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.cp-tip .cp-tn { color: var(--cds-text-secondary); margin-top: 4px; line-height: 1.4; }
+.cp-tablewrap { overflow: auto; max-height: 520px; }
+.cp-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); }
+.cp-table th, .cp-table td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.cp-table th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); position: sticky; top: 0; background: var(--color-panel); }
+.cp-table .l { text-align: left; }
+.cp-msg { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-md) 0; }
+.cp-count { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+.cp-notes summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.cp-notes ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; line-height: 1.5; color: var(--color-fg-muted); max-width: 85ch; }
+
+.cp-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); flex-wrap: wrap; }
+.cp-tab { appearance: none; border: 0; background: none; color: var(--color-fg-muted); font: inherit; font-size: var(--cds-font-size-body); padding: 8px 12px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.cp-tab[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.cp-tab:focus-visible, .cp-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.cp-btn { appearance: none; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); border-radius: var(--cds-radius); font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 10px; cursor: pointer; }
+.cp-chip { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cp-funnel { position: relative; min-height: 200px; }
+.cp-funnel svg { display: block; width: 100%; overflow: visible; }
+.cp-funnel text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.cp-funnel text.cp-fv { fill: var(--color-fg); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.cp-funnel text.cp-fl { fill: var(--color-fg); }
+.cp-funnel text.cp-fd { fill: var(--cds-chart-status-critical); }
+.cp-slides { display: grid; gap: var(--cds-gap-lg); }
+.cp-slide { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xl); display: grid; gap: var(--cds-gap-md); min-width: 0; }
+.cp-slide .cp-eyebrow { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); letter-spacing: 0.04em; text-transform: uppercase; margin: 0; }
+.cp-slide h2 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; line-height: 1.2; }
+.cp-slide p { margin: 0; max-width: 75ch; line-height: 1.55; }
+.cp-slide ul { margin: 0; padding-left: 1.2em; line-height: 1.6; max-width: 80ch; }
+.cp-big { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xl); }
+.cp-big div { display: grid; gap: 2px; }
+.cp-big .n { font-family: var(--font-anthropic-serif); font-size: calc(var(--cds-font-size-title) * 1.6); line-height: 1; }
+.cp-big .c { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); max-width: 22ch; }
+</style>
+
+<div class="cp">
+  <header class="cp-head" id="summary">
+    <h1>Churn Model Playground</h1>
+    <p class="cp-lede" data-read lang="en">Of the <b data-draw="k-leavers" data-source="kpi" data-field="leavers" data-row="0">—</b> customers who asked to return within 90 days of joining, the model flagged <b data-draw="k-caught" data-source="kpi" data-field="caught" data-row="0">—</b> before they asked (<b data-draw="k-recall" data-source="kpi" data-field="recall_pct" data-row="0">—</b>%) when calling the riskiest <b data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</b>% of active customers at each checkpoint (days 15, 30, 45, 60 and 75).</p>
+  </header>
+
+  <div class="cp-controls" id="controls">
+    <label for="cp-share">Riskiest share called at each checkpoint
+      <select class="dash-select" id="cp-share" aria-label="Riskiest share called at each checkpoint">
+        <option value="1">1%</option><option value="2">2%</option><option value="5">5%</option><option value="10">10%</option><option value="20">20%</option>
+      </select>
+    </label>
+    <label for="cp-fdim">Focus on (optional)
+      <select class="dash-select" id="cp-fdim" aria-label="Focus on a field">
+        <option value="">All customers</option><option value="platform">Platform they ordered on</option><option value="city">City</option><option value="basket">Basket type</option>
+        <option value="items">Items in first order</option><option value="discount">Discount at checkout</option><option value="join_date">Joining date</option><option value="rent">Monthly rent</option>
+      </select>
+    </label>
+    <label for="cp-fval">Value
+      <select class="dash-select" id="cp-fval" data-draw="fval" data-source="customers" aria-label="Value to focus on"></select>
+    </label>
+    <button type="button" class="cp-btn" id="cp-clear">Clear focus</button>
+    <span class="cp-chip" data-draw="focus-chip" data-source="kpi">—</span>
+  </div>
+
+  <div class="cp-tabs" role="tablist" id="tabs">
+    <button type="button" class="cp-tab" role="tab" id="tab-explore" aria-controls="explore" aria-selected="true">Explore</button>
+    <button type="button" class="cp-tab" role="tab" id="tab-months" aria-controls="months" aria-selected="false">Later months</button>
+    <button type="button" class="cp-tab" role="tab" id="tab-team" aria-controls="team" aria-selected="false">Present to the team</button>
+  </div>
+
+  <section class="cp-section" id="explore" role="tabpanel" aria-labelledby="tab-explore">
+    <div class="cp" style="gap: var(--cds-gap-lg)">
+      <section class="cp-card" id="cohort-card" data-embeddable>
+        <h2>July cohort at a glance</h2>
+        <p class="cp-sub">Everyone who joined in July 2026, how many churned (asked to return everything) within 90 days, and how many of those the model flagged before they asked, and how far ahead: at least 30 days and at least 45 days before their return request. Days before asking = the day they asked to return minus the first day the model flagged them, which is the time the team has to act. For example, asked on day 85 and flagged on day 45 = 40 days: counted in "30+ days" but not "45+ days". Flags happen on the checkpoint days (15, 30, 45, 60, 75). The model checks customers on days 15, 30, 45, 60 and 75 and flags the riskiest <span data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</span>% at each one; change the share at the top. Hover a step for detail.</p>
+        <div class="cp-tiles">
+          <div class="cp-card cp-tile" id="g-tile-joined" data-embeddable><div class="cp-k">Joined in July 2026</div><div class="cp-v" data-draw="g-joined" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-joined" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-churned" data-embeddable><div class="cp-k">Churned within 90 days</div><div class="cp-v" data-draw="g-churned" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-churned" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-caught" data-embeddable><div class="cp-k">Caught by the model</div><div class="cp-v" data-draw="g-caught" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-caught" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-early30" data-embeddable><div class="cp-k">Flagged 30+ days before asking</div><div class="cp-v" data-draw="g-early30" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-early30" data-source="cohort_funnel">—</div></div>
+          <div class="cp-card cp-tile" id="g-tile-early45" data-embeddable><div class="cp-k">Flagged 45+ days before asking</div><div class="cp-v" data-draw="g-early45" data-source="cohort_funnel">—</div><div class="cp-s" data-draw="gp-early45" data-source="cohort_funnel">—</div></div>
+        </div>
+        <div class="cp-funnel" data-draw="cohort-funnel" data-source="cohort_funnel" id="cohort-funnel" style="margin-top: var(--cds-gap-md)"></div>
+        <p class="cp-sub">Bar widths from "Churned within 90 days" down are to scale with churners; the first bar (all joiners) is not, so the steps stay readable.</p>
+      </section>
+
+      <div class="cp-tiles" id="tiles">
+        <div class="cp-card cp-tile" id="tile-leavers" data-embeddable><div class="cp-k">Leavers by day 90</div><div class="cp-v" data-draw="t-leavers" data-source="kpi" data-field="leavers" data-row="0">—</div><div class="cp-s">asked to return, picked up</div></div>
+        <div class="cp-card cp-tile" id="tile-caught" data-embeddable><div class="cp-k">Caught</div><div class="cp-v" data-draw="t-caught" data-source="kpi" data-field="caught" data-row="0">—</div><div class="cp-s">flagged before they asked</div></div>
+        <div class="cp-card cp-tile" id="tile-missed" data-embeddable><div class="cp-k">Missed</div><div class="cp-v" data-draw="t-missed" data-source="kpi" data-field="missed" data-row="0">—</div><div class="cp-s">never flagged before asking</div></div>
+        <div class="cp-card cp-tile" id="tile-false" data-embeddable><div class="cp-k">False alarms</div><div class="cp-v" data-draw="t-false" data-source="kpi" data-field="false_alarms" data-row="0">—</div><div class="cp-s">flagged, did not ask by day 90</div></div>
+        <div class="cp-card cp-tile" id="tile-precision" data-embeddable><div class="cp-k">Precision</div><div class="cp-v"><span data-draw="t-precision" data-source="kpi" data-field="precision_pct" data-row="0">—</span>%</div><div class="cp-s">flagged customers who left</div></div>
+        <div class="cp-card cp-tile" id="tile-recall" data-embeddable><div class="cp-k">Recall</div><div class="cp-v"><span data-draw="t-recall" data-source="kpi" data-field="recall_pct" data-row="0">—</span>%</div><div class="cp-s">leavers caught in time</div></div>
+      </div>
+
+      <h2 class="cp-h" id="early">How early we catch them</h2>
+      <section class="cp-card" id="leadhist-card" data-embeddable>
+        <h2>How early we caught them: distribution</h2>
+        <p class="cp-sub">Every churner the model caught, by how many days before their return request it first flagged them (request day minus the first checkpoint flagged on). Left tail = caught late, with under 15 days to act; right tail = caught early, 45 or more days ahead. Hover a bar for the count. Follows the call share and focus filter at the top.</p>
+        <p class="cp-lede" data-draw="lead-sentence" data-source="lead_summary">—</p>
+        <div class="cp-legend" data-draw="lead-legend" data-source="lead_summary"></div>
+        <div class="cp-chart" data-draw="lead-hist" data-source="lead_hist" id="lead-hist"></div>
+      </section>
+      <section class="cp-card" id="leadcurve-card" data-embeddable>
+        <h2>Scores by how early we caught them</h2>
+        <p class="cp-sub">For each row: churners flagged at least that many days before asking. Precision = those churners / everyone flagged (the call list); recall = those churners / all churners within 90 days; accuracy = (those churners + non-churners never flagged) / all joiners. Row 0 is every catch.</p>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="lead_curve" data-row-key="days" id="lead-curve">
+            <thead><tr><th class="l" data-field="days">Caught at least N days before asking</th><th data-field="caught">Churners</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="accuracy_pct">Accuracy %</th></tr></thead>
+            <tbody data-draw="lead-curve"></tbody>
+          </table>
+        </div>
+      </section>
+      <div class="cp-grid2">
+        <section class="cp-card" id="catchday-card" data-embeddable>
+          <h2>Caught by checkpoint day (days after joining)</h2>
+          <p class="cp-sub">Leavers flagged on any checkpoint up to that day after joining, before they asked, as a share of everyone who asked to return within 90 days. This counts days after joining, not days before asking; for notice time see the chart beside it.</p>
+          <div class="cp-chart" data-draw="catch-day" data-source="caught_by_day" id="catch-day"></div>
+        </section>
+        <section class="cp-card" id="notice-card" data-embeddable>
+          <h2>Days before asking, caught leavers</h2>
+          <p class="cp-sub">The day they asked to return minus the first checkpoint they were flagged on. 60+ plus 45-59 = flagged 45+ days before asking; add 30-44 for 30+ days.</p>
+          <div class="cp-chart" data-draw="notice" data-source="notice" id="notice"></div>
+        </section>
+      </div>
+      <section class="cp-card" id="lead-card" data-embeddable>
+        <h2>Every churner by days before asking</h2>
+        <p class="cp-sub">Each customer who asked to return within 90 days sits in one group: how many days before their request the model first flagged them, or why it did not. Days before asking = request day minus the first checkpoint flagged on. A customer who asked on day 85 and was flagged on day 15 had 70 days to act, so sits in "60+". Hover a bar for an example; pick a group under Show in the customer explorer to list those customers.</p>
+        <div class="cp-chart" data-draw="lead-buckets" data-source="lead_buckets" id="lead-buckets"></div>
+      </section>
+      <section class="cp-card" id="share-card" data-embeddable>
+        <h2>Scores at every call share</h2>
+        <p class="cp-sub">Per customer: a customer counts once if flagged on any checkpoint before asking. Calls = flags summed over the five checkpoints. Accuracy is next to "always say no churn" (about 84% per customer), so read it only as up or down. Follows the focus filter.</p>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="share_table" data-row-key="share_pct" id="share-table">
+            <thead><tr><th class="l" data-field="share_pct">Riskiest share</th><th data-field="calls">Calls</th><th data-field="flagged">Customers flagged</th><th data-field="caught">Leavers caught</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="accuracy_pct">Accuracy %</th><th data-field="early30_pct">Flagged 30+ days before asking %</th><th data-field="early45_pct">Flagged 45+ days before asking %</th></tr></thead>
+            <tbody data-draw="share-table"></tbody>
+          </table>
+        </div>
+        <p class="cp-sub">Whole July cohort, from the churn_90d notebook (not filtered): PR-AUC 0.321 and ROC-AUC 0.720 over all checkpoint rows; per customer (highest score over their checkpoints) PR-AUC 0.422 and ROC-AUC 0.740. Out of time (trained on July, tested on August joiners): PR-AUC 0.319.</p>
+      </section>
+
+      <h2 class="cp-h" id="funnels">Funnels</h2>
+      <div class="cp-grid2">
+        <section class="cp-card" id="leaver-funnel-card" data-embeddable>
+          <h2>Leaver funnel</h2>
+          <p class="cp-sub">From everyone who asked to return within 90 days down to those flagged before they asked. The red note on the right is who dropped out at that step and why. Hover a step for detail.</p>
+          <div class="cp-funnel" data-draw="leaver-funnel" data-source="leaver_funnel" id="leaver-funnel"></div>
+        </section>
+        <section class="cp-card" id="flag-funnel-card" data-embeddable>
+          <h2>Flagged-customer funnel</h2>
+          <p class="cp-sub">From everyone flagged down to those who left within 90 days. Some of the rest leave later.</p>
+          <div class="cp-funnel" data-draw="flag-funnel" data-source="flagged_funnel" id="flag-funnel"></div>
+        </section>
+      </div>
+      <div class="cp-grid2">
+        <section class="cp-card" id="outcome-card" data-embeddable>
+          <h2>Every leaver, by what happened</h2>
+          <p class="cp-sub">Each leaver sits in one group: caught, or the first reason the model missed them.</p>
+          <div class="cp-chart" data-draw="leaver-outcome" data-source="leaver_outcome" id="leaver-outcome"></div>
+        </section>
+        <section class="cp-card" id="close-card" data-embeddable>
+          <h2>How close the missed leavers came</h2>
+          <p class="cp-sub">Missed leavers who were scored before asking, by how much larger the call list would have to be to include their best checkpoint score.</p>
+          <div class="cp-chart" data-draw="closeness" data-source="missed_closeness" id="closeness"></div>
+        </section>
+      </div>
+
+      <h2 class="cp-h" id="who">Who we catch and miss</h2>
+      <section class="cp-card" id="compare-card" data-embeddable>
+        <h2>Compare segments</h2>
+        <div class="cp-controls">
+          <label for="cp-cmp">Compare by
+            <select class="dash-select" id="cp-cmp" aria-label="Compare segments by">
+              <option value="platform">Platform they ordered on</option><option value="city">City</option><option value="basket">Basket type</option>
+              <option value="items">Items in first order</option><option value="discount">Discount at checkout</option><option value="join_date">Joining date</option><option value="rent">Monthly rent</option>
+            </select>
+          </label>
+        </div>
+        <div class="cp-grid2">
+          <div><p class="cp-sub">Leavers in each segment: caught and missed (figure = share caught).</p>
+            <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div>
+            <div class="cp-chart" data-draw="seg-leavers" data-source="segments" id="seg-leavers"></div></div>
+          <div><p class="cp-sub">Flagged in each segment: left by day 90 and false alarms (figure = precision).</p>
+            <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Left by day 90</span><span><i class="cp-sw cp-c2"></i>False alarm</span></div>
+            <div class="cp-chart" data-draw="seg-flagged" data-source="segments" id="seg-flagged"></div></div>
+        </div>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="segments" data-row-key="segment" id="seg-table">
+            <thead><tr><th class="l" data-field="segment">Segment</th><th data-field="customers">Customers</th><th data-field="leavers">Leavers</th><th data-field="leave_rate_pct">Leave rate %</th><th data-field="caught">Caught</th><th data-field="missed">Missed</th><th data-field="recall_pct">Recall %</th><th data-field="flagged">Flagged</th><th data-field="false_alarms">False alarms</th><th data-field="precision_pct">Precision %</th></tr></thead>
+            <tbody data-draw="seg-table"></tbody>
+          </table>
+        </div>
+      </section>
+      <div class="cp-grid2">
+        <section class="cp-card" id="warning-card" data-embeddable>
+          <h2>By warning in the app</h2>
+          <p class="cp-sub">When each leaver first opened the return pages before asking.</p>
+          <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div>
+          <div class="cp-chart" data-draw="warning" data-source="by_warning" id="warning"></div>
+        </section>
+        <section class="cp-card" id="week-card" data-embeddable>
+          <h2>By when they asked to return</h2>
+          <p class="cp-sub">Days after joining. Checkpoints run on days 15, 30, 45, 60 and 75.</p>
+          <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div>
+          <div class="cp-chart" data-draw="week" data-source="by_week" id="week"></div>
+        </section>
+      </div>
+      <section class="cp-card" id="reason-card" data-embeddable>
+        <h2>By stated reason</h2>
+        <p class="cp-sub">The reason given on the return request.</p>
+        <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div>
+        <div class="cp-chart" data-draw="reason" data-source="by_reason" id="reason"></div>
+      </section>
+
+      <section class="cp-card" id="explorer-card" data-embeddable>
+        <h2>Customer explorer</h2>
+        <p class="cp-sub">One row per customer: Customer is a row number for this page, User id is the customer's user_id in SMS / Databricks (use it to look them up). Days before asking = asked on day minus first flagged day (at the share chosen at the top). Best rank is the customer's riskiest checkpoint before asking, as the share of that day's active customers at or above them; lower is riskier.</p>
+        <div class="cp-controls">
+          <label for="cp-view">Show
+            <select class="dash-select" id="cp-view" aria-label="Customers to show">
+              <option value="missed">Missed leavers</option><option value="caught">Caught leavers</option><option value="b60">Caught 60+ days before asking</option><option value="b45">Caught 45-59 days before</option><option value="b30">Caught 30-44 days before</option><option value="b15">Caught 15-29 days before</option><option value="b0">Caught under 15 days before</option><option value="false">False alarms</option><option value="all">All leavers</option>
+            </select>
+          </label>
+        </div>
+        <p class="cp-count" data-draw="explorer-count" data-source="explorer">—</p>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="explorer" data-row-key="customer" id="explorer">
+            <thead><tr><th class="l" data-field="customer">Customer</th><th data-field="user_id">User id</th><th class="l" data-field="status">Status</th><th data-field="leave_day">Asked on day</th><th data-field="first_flag_day">First flagged, day</th><th data-field="days_before">Days before asking</th><th class="l" data-field="lead_bucket">Bucket</th><th data-field="warn_day">First return page, day</th><th data-field="best_rank_pct">Best rank %</th><th class="l" data-field="reason">Reason</th><th class="l" data-field="platform">Platform</th><th class="l" data-field="city">City</th><th class="l" data-field="basket">Basket</th><th class="l" data-field="rent">Rent</th><th class="l" data-field="later">Outcome</th></tr></thead>
+            <tbody data-draw="explorer"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="cp-section" id="months" role="tabpanel" aria-labelledby="tab-months" hidden>
+    <div class="cp" style="gap: var(--cds-gap-lg)">
+      <section class="cp-card" id="months-card" data-embeddable>
+        <h2>Trained on July, tested on later months</h2>
+        <p class="cp-sub">July is scored out-of-fold (each customer by a model that never saw them). August to November are scored by one model trained only on July joiners and never refit (churn_90d v1-90d, frozen 21 Dec 2026, data to 17 Dec). Uses the call share chosen at the top; the focus filter does not apply here. "Early read" groups have not reached day 90 yet, so they count only the churners who have asked so far: their precision will rise.</p>
+        <div class="cp-controls">
+          <label for="cp-rule">Calling rule
+            <select class="dash-select" id="cp-rule" aria-label="Calling rule">
+              <option value="skip">Skip anyone already called</option>
+              <option value="every">Call the riskiest at every checkpoint (repeat calls)</option>
+              <option value="refill">Skip already called, fill the list with the next riskiest</option>
+            </select>
+          </label>
+        </div>
+        <p class="cp-lede" data-read lang="en">On the months whose outcomes are final, precision is <b data-draw="m-prec" data-source="months_table">—</b> and recall <b data-draw="m-rec" data-source="months_table">—</b>; ranking quality (PR-AUC) is <b data-draw="m-auc" data-source="months_rank">—</b>.</p>
+        <h3 class="cp-h">Precision and recall by test month</h3>
+        <div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Precision (called customers who churned)</span><span><i class="cp-sw cp-c1"></i>Recall (churners caught before asking)</span></div>
+        <div class="cp-chart" data-draw="months-chart" data-source="months_table" id="months-chart" style="min-height: 280px"></div>
+        <h3 class="cp-h">Every test month</h3>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="months_table" data-row-key="group" id="months-table">
+            <thead><tr><th class="l" data-field="group">Joiners</th><th class="l" data-field="status">Outcomes</th><th data-field="joined">Joined</th><th data-field="churners">Churned within 90 days</th><th data-field="calls">Calls</th><th data-field="called">Customers called</th><th data-field="caught">Churners caught</th><th data-field="precision_pct">Precision %</th><th data-field="recall_pct">Recall %</th><th data-field="early30">Flagged 30+ days before asking</th><th data-field="early45">45+ days</th><th data-field="median_days_early">Median days early</th><th data-source="months_rank" data-field="pr_auc">PR-AUC</th></tr></thead>
+            <tbody data-draw="months-table"></tbody>
+          </table>
+        </div>
+        <p class="cp-sub">Caught = called on a checkpoint on or before the day they asked to return everything. Precision = churners caught / customers called; recall = churners caught / all churners in the group, including those who asked before day 15 and could not be caught. PR-AUC = ranking quality at each checkpoint (churner = asks by day 90), averaged over the checkpoints reached; it does not depend on the share or rule. The same results, at 10% with "skip anyone already called", are logged in the MLflow experiment churn_90d_month_test_experiment, one run per group.</p>
+      </section>
+      <section class="cp-card" id="months-grid-card" data-embeddable>
+        <h2>Every test month: scores by call share and how early they were flagged</h2>
+        <p class="cp-sub">One row per test month and call share. The call share is the riskiest 1, 2, 5, 10 or 20% of customers still active at each checkpoint, called with the rule chosen above. Each day column counts only churners flagged at least that many days before they asked to return ("0+ days" = any time before asking). Precision = those churners / customers called; recall = those churners / all churners in the month; accuracy = (those churners + non-churners never called) / all joiners. Months marked "early read" have not reached day 90, so they count only the churners who have asked so far.</p>
+        <h3 class="cp-h">Precision %</h3>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="months_grid" data-row-key="key" id="months-all-prec">
+            <thead><tr><th class="l" data-field="group">Month</th><th class="l" data-field="share_pct">Riskiest share</th><th data-field="called">Customers called</th><th data-field="precision_0">0+ days</th><th data-field="precision_15">15+ days</th><th data-field="precision_30">30+ days</th><th data-field="precision_45">45+ days</th><th data-field="precision_60">60+ days</th></tr></thead>
+            <tbody data-draw="months-all-prec"></tbody>
+          </table>
+        </div>
+        <h3 class="cp-h">Recall %</h3>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="months_grid" data-row-key="key" id="months-all-rec">
+            <thead><tr><th class="l" data-field="group">Month</th><th class="l" data-field="share_pct">Riskiest share</th><th data-field="churners">Churners in the month</th><th data-field="recall_0">0+ days</th><th data-field="recall_15">15+ days</th><th data-field="recall_30">30+ days</th><th data-field="recall_45">45+ days</th><th data-field="recall_60">60+ days</th></tr></thead>
+            <tbody data-draw="months-all-rec"></tbody>
+          </table>
+        </div>
+        <h3 class="cp-h">Accuracy %</h3>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="months_grid" data-row-key="key" id="months-all-acc">
+            <thead><tr><th class="l" data-field="group">Month</th><th class="l" data-field="share_pct">Riskiest share</th><th data-field="joined">Joined</th><th data-field="base_acc">Call no one</th><th data-field="accuracy_0">0+ days</th><th data-field="accuracy_15">15+ days</th><th data-field="accuracy_30">30+ days</th><th data-field="accuracy_45">45+ days</th><th data-field="accuracy_60">60+ days</th></tr></thead>
+            <tbody data-draw="months-all-acc"></tbody>
+          </table>
+        </div>
+        <p class="cp-sub">"Call no one" is the accuracy of predicting that nobody churns (the share of joiners who did not churn). Accuracy is below it at every share: most customers never churn, so every call list adds more false alarms than catches. Judge the model by precision and recall; read accuracy only against "Call no one".</p>
+        <h3 class="cp-h">Churners caught</h3>
+        <div class="cp-tablewrap">
+          <table class="cp-table" data-source="months_grid" data-row-key="key" id="months-all-caught">
+            <thead><tr><th class="l" data-field="group">Month</th><th class="l" data-field="share_pct">Riskiest share</th><th data-field="caught_0">0+ days</th><th data-field="caught_15">15+ days</th><th data-field="caught_30">30+ days</th><th data-field="caught_45">45+ days</th><th data-field="caught_60">60+ days</th></tr></thead>
+            <tbody data-draw="months-all-caught"></tbody>
+          </table>
+        </div>
+        <p class="cp-sub">Darker cells are higher within each table. Precision and recall for every month, rule and share are also attached to each run of the MLflow experiment churn_90d_month_test_experiment (months_grid.csv).</p>
+      </section>
+    </div>
+  </section>
+
+  <section class="cp-section" id="team" role="tabpanel" aria-labelledby="tab-team" hidden>
+    <div class="cp-slides">
+      <article class="cp-slide" id="slide-1" data-embeddable>
+        <p class="cp-eyebrow">1 · The problem</p>
+        <h2>1 in <span data-draw="s-onein" data-source="timing" data-field="one_in" data-row="0">—</span> new customers asks to return within 90 days</h2>
+        <div class="cp-big">
+          <div><span class="n" data-draw="s-joiners" data-source="timing" data-field="joiners" data-row="0">—</span><span class="c">July 2026 joiners</span></div>
+          <div><span class="n" data-draw="s-leavers" data-source="timing" data-field="leavers" data-row="0">—</span><span class="c">asked to return within 90 days</span></div>
+          <div><span class="n">day <span data-draw="s-median" data-source="timing" data-field="median_day" data-row="0">—</span></span><span class="c">median day of the request</span></div>
+        </div>
+        <p data-read lang="en">The model checks every customer still renting on days 15, 30, 45, 60 and 75 after joining, and ranks who is most likely to ask to return before day 90. At each checkpoint the team calls the riskiest <span data-draw="k-share" data-source="kpi" data-field="share_pct" data-row="0">—</span>% of active customers.</p>
+      </article>
+
+      <article class="cp-slide" id="slide-cohort" data-embeddable>
+        <p class="cp-eyebrow">2 · The July cohort</p>
+        <h2>Of <span data-draw="g-churned" data-source="cohort_funnel">—</span> customers who churned within 90 days, we caught <span data-draw="g-caught" data-source="cohort_funnel">—</span>, <span data-draw="g-early30" data-source="cohort_funnel">—</span> of them at least 30 days before they asked</h2>
+        <div class="cp-funnel" data-draw="cohort-funnel" data-source="cohort_funnel"></div>
+      </article>
+
+      <article class="cp-slide" id="slide-2" data-embeddable>
+        <p class="cp-eyebrow">3 · The funnel</p>
+        <h2>We reach <span data-draw="k-caught" data-source="kpi" data-field="caught" data-row="0">—</span> of <span data-draw="k-leavers" data-source="kpi" data-field="leavers" data-row="0">—</span> leavers before they ask</h2>
+        <div class="cp-funnel" data-draw="leaver-funnel" data-source="leaver_funnel"></div>
+      </article>
+
+      <article class="cp-slide" id="slide-early" data-embeddable>
+        <p class="cp-eyebrow">4 · How early</p>
+        <h2><span data-draw="s-d30" data-source="cohort_funnel">—</span>% of leavers are flagged at least 30 days before they ask, and <span data-draw="s-d45" data-source="cohort_funnel">—</span>% at least 45 days before</h2>
+        <div class="cp-legend" data-draw="lead-legend" data-source="lead_summary"></div>
+        <div class="cp-chart" data-draw="lead-hist" data-source="lead_hist"></div>
+        <p data-read lang="en">Most 90-day leavers ask near the end of the 3-month lock-in (median day <span data-draw="s-median" data-source="timing" data-field="median_day" data-row="0">—</span>), so an early flag gives the team weeks, not days, to act.</p>
+      </article>
+
+      <article class="cp-slide" id="slide-3" data-embeddable>
+        <p class="cp-eyebrow">5 · Why we miss the rest</p>
+        <h2><span data-draw="s-nowarn" data-source="leaver_outcome" data-field="customers" data-where="status=Missed%3A%20no%20warning%20in%20the%20app">—</span> leavers give no warning at all in the app</h2>
+        <div class="cp-chart" data-draw="leaver-outcome" data-source="leaver_outcome"></div>
+        <p data-read lang="en">Most misses are not a ranking problem. Leavers who never open the return pages, or who open them only after their last checkpoint, leave little the model can see in time. Only <span data-draw="s-close" data-source="missed_closeness" data-field="customers" data-where="gap=Up%20to%202%20times%20the%20list">—</span> missed leavers would be reached by doubling the call list.</p>
+      </article>
+
+      <article class="cp-slide" id="slide-4" data-embeddable>
+        <p class="cp-eyebrow">6 · Who gets flagged</p>
+        <h2><span data-draw="k-precision" data-source="kpi" data-field="precision_pct" data-row="0">—</span>% of flagged customers leave within 90 days, and more leave later</h2>
+        <div class="cp-funnel" data-draw="flag-funnel" data-source="flagged_funnel"></div>
+        <p data-read lang="en">A false alarm is often a leaver who acts after day 90: <span data-draw="s-later" data-source="flagged_funnel" data-field="customers" data-where="step=Left%20at%20any%20time">—</span> of the flagged customers have left by now.</p>
+      </article>
+
+      <article class="cp-slide" id="slide-5" data-embeddable>
+        <p class="cp-eyebrow">7 · Where the misses are</p>
+        <h2>Leavers who give little or no warning are the hardest to catch</h2>
+        <div class="cp-grid2">
+          <div><p class="cp-sub">By when they asked to return</p><div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div><div class="cp-chart" data-draw="week" data-source="by_week"></div></div>
+          <div><p class="cp-sub">By warning in the app</p><div class="cp-legend"><span><i class="cp-sw cp-c0"></i>Caught</span><span><i class="cp-sw cp-c1"></i>Missed</span></div><div class="cp-chart" data-draw="warning" data-source="by_warning"></div></div>
+        </div>
+      </article>
+
+      <article class="cp-slide" id="slide-6" data-embeddable>
+        <p class="cp-eyebrow">8 · What would close the gap</p>
+        <h2>The next gains come from new signals, not more modelling</h2>
+        <ul data-read lang="en">
+          <li>Check more often: weekly checkpoints (days 7 to 84) catch 55.5% of leavers instead of 49.6% at the riskiest 10%, at the cost of more calls.</li>
+          <li>Capture intent outside the return pages: expected stay length at checkout, a moving-plans prompt, and an intent tag on care tickets and calls.</li>
+          <li>Treat early leavers (product, moving) and lock-in-end leavers (renewal decision) as two lists with different offers.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <details class="cp-notes" id="notes">
+    <summary>How these numbers are worked out</summary>
+    <ul data-read lang="en">
+      <li>Customers: all 18,129 July 2026 joiners. The 90-day model (churn_90d v1-90d, gradient boosting) checks them on days 15, 30, 45, 60 and 75, trained and tested on July joiners only, each customer scored by a model that never saw them (4 folds by customer). Data to 1 Dec 2026.</li>
+      <li>At each checkpoint the customers still renting are ranked; "riskiest x%" is the top x% of that day. Flagged = at least one checkpoint before the customer asked fell inside the cut.</li>
+      <li>Leaver = asked to return everything within 90 days of joining. Caught = flagged before asking. False alarm = flagged, did not ask to return by day 90.</li>
+      <li>Missed reasons, in order: asked before the first checkpoint; never opened the return pages before asking; opened them only after the last checkpoint before asking; the warning was seen but the risk score stayed below the cut.</li>
+      <li>Counts are customers. The numbers match the EARLY CATCH tables in churn_90d_model.</li>
+      <li>The optional focus filter limits every number on both tabs to one segment. Customers the model never scored have an unknown platform.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+// 90-day churn (churn_90d v1-90d). Every calculation applies the optional focus filter first, then counts a checkpoint score only if it
+// was taken before the customer asked to return (checkpoint day <= request day). Checkpoints: days 15, 30, 45, 60, 75; a customer is
+// flagged on a checkpoint when their score is inside the riskiest share of the customers active that day. Both rules are repeated inside each one so readers can check them.
+dash.calc('kpi', {
+  inputs: ['customers'], title: 'Headline: caught, missed, false alarms',
+  description: 'Flagged = a checkpoint score before asking inside the riskiest share of that day\'s active customers.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75];
+    const seen = (r) => days.filter((d) => r[`pct_d${d}`] != null && (Number(r.leaver) !== 1 || d <= Number(r.leave_day)));
+    let flagged = 0, caught = 0, leavers = 0;
+    for (const r of rows) { const f = seen(r).some((d) => Number(r[`pct_d${d}`]) <= share), l = Number(r.leaver) === 1; if (f) flagged++; if (l) leavers++; if (f && l) caught++; }
+    return [{share_pct: share, joiners: rows.length, leavers, flagged, caught, missed: leavers - caught, false_alarms: flagged - caught,
+      precision_pct: flagged ? Math.round(1000 * caught / flagged) / 10 : 0, recall_pct: leavers ? Math.round(1000 * caught / leavers) / 10 : 0}];
+  }
+});
+
+dash.calc('timing', {
+  inputs: ['customers'], title: 'How many leave, and when', description: 'Joiners, leavers within 90 days, and the median request day.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const days = rows.filter((r) => Number(r.leaver) === 1).map((r) => Number(r.leave_day)).sort((a, b) => a - b);
+    const m = days.length ? (days.length % 2 ? days[(days.length - 1) / 2] : (days[days.length / 2 - 1] + days[days.length / 2]) / 2) : null;
+    return [{joiners: rows.length, leavers: days.length, leave_rate_pct: rows.length ? Math.round(1000 * days.length / rows.length) / 10 : 0,
+      one_in: days.length ? Math.round(rows.length / days.length) : null, median_day: m}];
+  }
+});
+
+dash.calc('leaver_funnel', {
+  inputs: ['customers'], title: 'Leaver funnel', description: 'Leavers narrowed step by step to those flagged before they asked.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75];
+    const seen = (r) => days.filter((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day));
+    const s1 = rows.filter((r) => Number(r.leaver) === 1), s2 = s1.filter((r) => seen(r).length > 0), s3 = s2.filter((r) => r.warn_day != null);
+    const s4 = s3.filter((r) => seen(r).some((d) => d > Number(r.warn_day))), s5 = s4.filter((r) => seen(r).some((d) => Number(r[`pct_d${d}`]) <= share));
+    const steps = [['Asked to return within 90 days', s1.length, ''], ['Scored at least once before asking', s2.length, 'asked before the first checkpoint (days 0 to 14)'],
+      ['Opened the return pages before asking', s3.length, 'gave no warning in the app'], ['Warning came before a checkpoint', s4.length, 'opened the return pages only after their last checkpoint'],
+      ['Flagged before asking', s5.length, 'warning seen, but risk score stayed below the cut']];
+    return steps.map(([step, n, why], i) => ({step, customers: n, pct_of_first: steps[0][1] ? Math.round(1000 * n / steps[0][1]) / 10 : 0,
+      pct_of_previous: i && steps[i - 1][1] ? Math.round(1000 * n / steps[i - 1][1]) / 10 : 100, dropped: i ? steps[i - 1][1] - n : 0, why_dropped: why}));
+  }
+});
+
+dash.calc('flagged_funnel', {
+  inputs: ['customers'], title: 'Flagged-customer funnel', description: 'Everyone flagged, narrowed to those who left at any time and those who left within 90 days.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75];
+    const fl = rows.filter((r) => days.some((d) => r[`pct_d${d}`] != null && (Number(r.leaver) !== 1 || d <= Number(r.leave_day)) && Number(r[`pct_d${d}`]) <= share));
+    const any = fl.filter((r) => r.later !== 'Still renting'), d90 = any.filter((r) => Number(r.leaver) === 1);
+    const steps = [['Flagged before asking', fl.length, ''], ['Left at any time', any.length, 'still renting on 1 Dec 2026'], ['Left within 90 days', d90.length, 'left after day 90']];
+    return steps.map(([step, n, why], i) => ({step, customers: n, pct_of_first: steps[0][1] ? Math.round(1000 * n / steps[0][1]) / 10 : 0,
+      pct_of_previous: i && steps[i - 1][1] ? Math.round(1000 * n / steps[i - 1][1]) / 10 : 100, dropped: i ? steps[i - 1][1] - n : 0, why_dropped: why}));
+  }
+});
+
+dash.calc('leaver_outcome', {
+  inputs: ['customers'], title: 'Every leaver by outcome', description: 'Caught, or the first reason the model missed the leaver.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75];
+    const status = (r) => { const sd = days.filter((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day));
+      if (sd.some((d) => Number(r[`pct_d${d}`]) <= share)) return 'Caught';
+      if (!sd.length) return 'Missed: asked before the first checkpoint';
+      if (r.warn_day == null) return 'Missed: no warning in the app';
+      if (!sd.some((d) => d > Number(r.warn_day))) return 'Missed: warned after the last checkpoint';
+      return 'Missed: warning seen, risk score below the cut'; };
+    const order = ['Caught', 'Missed: warning seen, risk score below the cut', 'Missed: warned after the last checkpoint', 'Missed: no warning in the app', 'Missed: asked before the first checkpoint'];
+    const c = Object.fromEntries(order.map((o) => [o, 0])); let n = 0;
+    for (const r of rows) if (Number(r.leaver) === 1) { c[status(r)]++; n++; }
+    return order.map((o) => ({status: o, customers: c[o], share_pct: n ? Math.round(1000 * c[o] / n) / 10 : 0}));
+  }
+});
+
+dash.calc('missed_closeness', {
+  inputs: ['customers'], title: 'How close missed leavers came', description: 'Missed leavers scored before asking, by how much larger the call list would need to be.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75];
+    const bins = ['Up to 2 times the list', '2 to 5 times', '5 to 10 times', 'More than 10 times'], c = Object.fromEntries(bins.map((b) => [b, 0])); let n = 0;
+    for (const r of rows) {
+      if (Number(r.leaver) !== 1) continue;
+      const v = days.filter((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day)).map((d) => Number(r[`pct_d${d}`]));
+      if (!v.length) continue; const best = Math.min(...v); if (best <= share) continue;
+      const k = best / share; n++; c[k <= 2 ? bins[0] : k <= 5 ? bins[1] : k <= 10 ? bins[2] : bins[3]]++;
+    }
+    return bins.map((b) => ({gap: b, customers: c[b], share_pct: n ? Math.round(1000 * c[b] / n) / 10 : 0}));
+  }
+});
+
+dash.calc('segments', {
+  inputs: ['customers'], title: 'Caught, missed and false alarms by segment', description: 'The headline counts for each value of the comparison chosen in the card.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), dim = p.cmp || 'platform', days = [15, 30, 45, 60, 75], g = new Map();
+    for (const r of rows) {
+      const k = r[dim] ?? 'Unknown'; if (!g.has(k)) g.set(k, {segment: k, customers: 0, leavers: 0, caught: 0, flagged: 0});
+      const s = g.get(k), l = Number(r.leaver) === 1;
+      const f = days.some((d) => r[`pct_d${d}`] != null && (!l || d <= Number(r.leave_day)) && Number(r[`pct_d${d}`]) <= share);
+      s.customers++; if (l) s.leavers++; if (f) s.flagged++; if (f && l) s.caught++;
+    }
+    return [...g.values()].map((s) => ({...s, missed: s.leavers - s.caught, false_alarms: s.flagged - s.caught, leave_rate_pct: Math.round(1000 * s.leavers / s.customers) / 10,
+      recall_pct: s.leavers ? Math.round(1000 * s.caught / s.leavers) / 10 : 0, precision_pct: s.flagged ? Math.round(1000 * s.caught / s.flagged) / 10 : 0})).sort((a, b) => b.customers - a.customers);
+  }
+});
+
+const leaverGroup = (title, key, order, binOf) => dash.calc(key, {
+  inputs: ['customers'], title, description: `${title}: leavers caught and missed.`,
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75], g = new Map((order || []).map((o) => [o, {group: o, leavers: 0, caught: 0}]));
+    for (const r of rows) {
+      if (Number(r.leaver) !== 1) continue; const k = binOf(r); if (k == null) continue;
+      if (!g.has(k)) g.set(k, {group: k, leavers: 0, caught: 0});
+      const s = g.get(k); s.leavers++;
+      if (days.some((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day) && Number(r[`pct_d${d}`]) <= share)) s.caught++;
+    }
+    const out = [...g.values()].map((s) => ({...s, missed: s.leavers - s.caught, recall_pct: s.leavers ? Math.round(1000 * s.caught / s.leavers) / 10 : 0}));
+    return order ? out : out.sort((a, b) => b.leavers - a.leavers);
+  }
+});
+leaverGroup('By warning in the app', 'by_warning', ['30+ days ahead', '7-29 days ahead', '1-6 days ahead', 'No warning in the app'], (r) => r.warning || null);
+leaverGroup('By stated reason', 'by_reason', null, (r) => r.reason || 'Not matched');
+leaverGroup('By day they asked', 'by_week', ['Days 0-14', 'Days 15-29', 'Days 30-44', 'Days 45-59', 'Days 60-74', 'Days 75-90'],
+  (r) => { const d = Number(r.leave_day); return d <= 14 ? 'Days 0-14' : d <= 29 ? 'Days 15-29' : d <= 44 ? 'Days 30-44' : d <= 59 ? 'Days 45-59' : d <= 74 ? 'Days 60-74' : 'Days 75-90'; });
+
+dash.calc('notice', {
+  inputs: ['customers'], title: 'Days before asking, caught leavers', description: 'Caught leavers by days from the first checkpoint they were flagged on to their return request: 60+, 45-59, 30-44, 15-29, under 15.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75];
+    const bins = ['60+ days', '45-59 days', '30-44 days', '15-29 days', 'Under 15 days'], c = Object.fromEntries(bins.map((b) => [b, 0])); let n = 0;
+    for (const r of rows) {
+      if (Number(r.leaver) !== 1) continue;
+      const first = days.find((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day) && Number(r[`pct_d${d}`]) <= share); if (first == null) continue;
+      const g = Number(r.leave_day) - first; n++; c[g >= 60 ? bins[0] : g >= 45 ? bins[1] : g >= 30 ? bins[2] : g >= 15 ? bins[3] : bins[4]]++;
+    }
+    return bins.map((b) => ({notice: b, caught: c[b], share_pct: n ? Math.round(1000 * c[b] / n) / 10 : 0}));
+  }
+});
+
+dash.calc('explorer', {
+  inputs: ['customers'], title: 'Customer explorer', description: 'Customers in the group chosen on the page, with why each leaver was missed.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), view = p.view ?? 'missed', days = [15, 30, 45, 60, 75], out = [];
+    for (const r of rows) {
+      const l = Number(r.leaver) === 1, sd = days.filter((d) => r[`pct_d${d}`] != null && (!l || d <= Number(r.leave_day)));
+      const ranks = sd.map((d) => Number(r[`pct_d${d}`])), best = ranks.length ? Math.min(...ranks) : null;
+      const first = sd.find((d) => Number(r[`pct_d${d}`]) <= share) ?? null, f = first != null;
+      const status = l ? (f ? 'Caught' : !sd.length ? 'Missed: asked before the first checkpoint' : r.warn_day == null ? 'Missed: no warning in the app'
+        : !sd.some((d) => d > Number(r.warn_day)) ? 'Missed: warned after the last checkpoint' : 'Missed: warning seen, risk score below the cut') : (f ? 'False alarm' : 'Not flagged');
+      const gap = l && f ? Number(r.leave_day) - first : null;
+      const bucket = !l ? '' : f ? (gap >= 60 ? '60+ days before' : gap >= 45 ? '45-59 days before' : gap >= 30 ? '30-44 days before' : gap >= 15 ? '15-29 days before' : 'Under 15 days before') : 'Not caught';
+      const BV = {b60: '60+ days before', b45: '45-59 days before', b30: '30-44 days before', b15: '15-29 days before', b0: 'Under 15 days before'};
+      if (!(BV[view] ? bucket === BV[view] : view === 'all' ? l : view === 'missed' ? l && !f : view === 'caught' ? l && f : !l && f)) continue;
+      out.push({customer: r.customer, user_id: r.user_id ?? null, status, leave_day: l ? Number(r.leave_day) : null, warn_day: r.warn_day == null ? null : Number(r.warn_day), first_flag_day: first, days_before: gap, lead_bucket: bucket,
+        best_rank_pct: best == null ? null : Math.round(best * 100) / 100, reason: r.reason || '', platform: r.platform, city: r.city, basket: r.basket, rent: r.rent, later: r.later});
+    }
+    return out.sort((a, b) => (b.days_before ?? -1) - (a.days_before ?? -1) || (a.best_rank_pct ?? 999) - (b.best_rank_pct ?? 999));
+  }
+});
+
+dash.calc('caught_by_day', {
+  inputs: ['customers'], title: 'Caught by checkpoint day (days after joining)', description: 'Leavers flagged before asking on any checkpoint up to that day after joining, as a share of all leavers within 90 days. This counts days after joining, not days before asking.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75], L = rows.filter((r) => Number(r.leaver) === 1);
+    const first = L.map((r) => days.find((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day) && Number(r[`pct_d${d}`]) <= share) ?? null);
+    return days.map((d) => { const caught = first.filter((f) => f != null && f <= d).length, gone = L.filter((r) => Number(r.leave_day) < d).length;
+      return {checkpoint: `By day ${d} after joining`, day: d, caught, caught_pct: L.length ? Math.round(1000 * caught / L.length) / 10 : 0,
+        asked_before: gone, leavers: L.length}; });
+  }
+});
+
+dash.calc('share_table', {
+  inputs: ['customers'], title: 'Scores at every call share', description: 'Per customer: calls, flagged, caught, precision, recall, accuracy, and flagged 30+ / 45+ days before asking, for the riskiest 1, 2, 5, 10 and 20% at each checkpoint.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const days = [15, 30, 45, 60, 75], nL = rows.filter((r) => Number(r.leaver) === 1).length;
+    return [1, 2, 5, 10, 20].map((share) => {
+      let calls = 0, flagged = 0, caught = 0, early45 = 0, early30 = 0;
+      for (const r of rows) {
+        const l = Number(r.leaver) === 1, sd = days.filter((d) => r[`pct_d${d}`] != null && (!l || d <= Number(r.leave_day)) && Number(r[`pct_d${d}`]) <= share);
+        calls += sd.length; if (!sd.length) continue; flagged++;
+        if (l) { caught++; const g = Number(r.leave_day) - sd[0]; if (g >= 30) early30++; if (g >= 45) early45++; }
+      }
+      const tn = rows.length - flagged - (nL - caught);
+      return {share_pct: share, calls, flagged, caught, precision_pct: flagged ? Math.round(1000 * caught / flagged) / 10 : 0, recall_pct: nL ? Math.round(1000 * caught / nL) / 10 : 0,
+        accuracy_pct: rows.length ? Math.round(1000 * (caught + tn) / rows.length) / 10 : 0, early30_pct: nL ? Math.round(1000 * early30 / nL) / 10 : 0, early45_pct: nL ? Math.round(1000 * early45 / nL) / 10 : 0};
+    });
+  }
+});
+
+dash.calc('cohort_funnel', {
+  inputs: ['customers'], title: 'July cohort funnel: joined, churned within 90 days, caught, caught 30+ days before asking, caught 45+ days before asking',
+  description: 'Joiners of the month, those who asked to return within 90 days, and those the model flagged at least 30 / 45 days before they asked (request day minus the first checkpoint they were flagged on = the time the team has to act).',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75], L = rows.filter((r) => Number(r.leaver) === 1);
+    const first = L.map((r) => days.find((d) => r[`pct_d${d}`] != null && d <= Number(r.leave_day) && Number(r[`pct_d${d}`]) <= share) ?? null);
+    // days before asking = request day - first checkpoint flagged on (the earliest flag gives the most time to act)
+    const lead = first.map((f, i) => (f == null ? null : Number(L[i].leave_day) - f));
+    const caught = lead.filter((g) => g != null).length, e30 = lead.filter((g) => g != null && g >= 30).length, e45 = lead.filter((g) => g != null && g >= 45).length;
+    const pc = (n, d) => (d ? Math.round(1000 * n / d) / 10 : 0);
+    const steps = [
+      ['joined', 'Joined in July 2026', rows.length, null, '', ''],
+      ['churned', 'Churned within 90 days', L.length, pc(L.length, rows.length), 'of joiners', 'did not ask to return within 90 days'],
+      ['caught', 'Caught by the model', caught, pc(caught, L.length), 'of churners', 'never flagged before they asked'],
+      ['early30', 'Flagged 30+ days before asking', e30, pc(e30, L.length), 'of churners', 'flagged less than 30 days before they asked'],
+      ['early45', 'Flagged 45+ days before asking', e45, pc(e45, L.length), 'of churners', 'flagged 30 to 44 days before they asked']];
+    return steps.map(([key, step, n, lp, lof, why], i) => ({key, step, customers: n, pct_label: lp, pct_of: lof, pct_of_first: pc(n, steps[0][2]),
+      pct_of_previous: i ? pc(n, steps[i - 1][2]) : 100, dropped: i ? steps[i - 1][2] - n : 0, why_dropped: why, share_pct: share}));
+  }
+});
+
+dash.calc('lead_buckets', {
+  inputs: ['customers'], title: 'Every churner by days before asking',
+  description: 'Each customer who asked to return within 90 days, by how many days before the request the model first flagged them (request day minus the first checkpoint flagged on), or why they were not caught.',
+  fn: (customers) => {
+    const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+    const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75];
+    const order = [['Caught 60+ days before', 'e.g. asked on day 85, flagged on day 15 (70 days)'], ['Caught 45-59 days before', 'e.g. asked on day 85, flagged on day 30 (55 days)'],
+      ['Caught 30-44 days before', 'e.g. asked on day 85, flagged on day 45 (40 days)'], ['Caught 15-29 days before', 'e.g. asked on day 85, flagged on day 60 (25 days)'],
+      ['Caught under 15 days before', 'e.g. asked on day 85, flagged on day 75 (10 days)'], ['Not caught', 'scored before asking but never inside the cut'],
+      ['Asked before the first checkpoint', 'asked to return before day 15'], ['Not scored', 'no checkpoint row (not eligible)']];
+    const c = Object.fromEntries(order.map(([o]) => [o, 0])); let n = 0;
+    for (const r of rows) {
+      if (Number(r.leaver) !== 1) continue; n++;
+      const ld = Number(r.leave_day), sd = days.filter((d) => r[`pct_d${d}`] != null && d <= ld), first = sd.find((d) => Number(r[`pct_d${d}`]) <= share);
+      const k = first != null ? ((g) => (g >= 60 ? order[0][0] : g >= 45 ? order[1][0] : g >= 30 ? order[2][0] : g >= 15 ? order[3][0] : order[4][0]))(ld - first)
+        : sd.length ? order[5][0] : ld < 15 ? order[6][0] : order[7][0];
+      c[k]++;
+    }
+    return order.map(([group, example]) => ({group, churners: c[group], share_pct: n ? Math.round(1000 * c[group] / n) / 10 : 0, example}));
+  }
+});
+
+// ---- how early: days before asking for caught churners (request day - first checkpoint flagged on) ----
+const leadOf = (customers) => {
+  const p = dash.params(), rows = p.fdim && p.fval ? customers.filter((r) => String(r[p.fdim]) === String(p.fval)) : customers;
+  const share = Number(p.share ?? 2), days = [15, 30, 45, 60, 75], lead = []; let flagged = 0, churners = 0, tn = 0;
+  for (const r of rows) {
+    const l = Number(r.leaver) === 1, sd = days.filter((d) => r[`pct_d${d}`] != null && (!l || d <= Number(r.leave_day)) && Number(r[`pct_d${d}`]) <= share);
+    if (l) churners++; if (sd.length) flagged++; else if (!l) tn++;
+    if (l && sd.length) lead.push(Number(r.leave_day) - sd[0]);
+  }
+  return {lead: lead.sort((a, b) => a - b), flagged, churners, tn, n: rows.length, share};
+};
+dash.calc('lead_hist', {
+  inputs: ['customers'], title: 'How early we caught them: distribution',
+  description: 'Caught churners by days before asking (request day minus the first checkpoint flagged on), in 5-day groups; left tail = under 15 days (caught late), right tail = 45+ days (caught early).',
+  fn: (customers) => {
+    const {lead} = leadOf(customers), n = lead.length, out = [];
+    for (let lo = 0; lo <= 75; lo += 5) {
+      const hi = lo === 75 ? 90 : lo + 4, count = lead.filter((g) => g >= lo && g <= hi).length;
+      out.push({bin: lo === 75 ? '75+' : `${lo}-${hi}`, lo, hi: lo === 75 ? 79 : hi, count, share_pct: n ? Math.round(1000 * count / n) / 10 : 0,
+        at_least_pct: n ? Math.round(1000 * lead.filter((g) => g >= lo).length / n) / 10 : 0, region: lo < 15 ? 'left' : lo >= 45 ? 'right' : 'middle'});
+    }
+    return out;
+  }
+});
+dash.calc('lead_summary', {
+  inputs: ['customers'], title: 'How early we caught them: summary', description: 'Median, mean, middle half and the two tails of days before asking, for caught churners.',
+  fn: (customers) => {
+    const {lead, churners, share} = leadOf(customers), n = lead.length;
+    const q = (f) => (n ? lead[Math.min(n - 1, Math.floor(f * (n - 1) + 0.5))] : null);
+    const left = lead.filter((g) => g < 15).length, right = lead.filter((g) => g >= 45).length;
+    return [{share_pct: share, caught: n, churners, median: n ? (n % 2 ? lead[(n - 1) / 2] : (lead[n / 2 - 1] + lead[n / 2]) / 2) : null,
+      mean: n ? Math.round(10 * lead.reduce((a, b) => a + b, 0) / n) / 10 : null, p25: q(0.25), p75: q(0.75),
+      left, left_pct: n ? Math.round(1000 * left / n) / 10 : 0, middle: n - left - right, middle_pct: n ? Math.round(1000 * (n - left - right) / n) / 10 : 0,
+      right, right_pct: n ? Math.round(1000 * right / n) / 10 : 0}];
+  }
+});
+dash.calc('lead_curve', {
+  inputs: ['customers'], title: 'Scores by how early we caught them',
+  description: 'For each N: churners flagged at least N days before asking; precision = those / everyone flagged; recall = those / all churners; accuracy = (those + non-churners never flagged) / all customers.',
+  fn: (customers) => {
+    const {lead, flagged, churners, tn, n} = leadOf(customers), out = [];
+    for (let N = 0; N <= 75; N += 5) {
+      const tp = lead.filter((g) => g >= N).length;
+      out.push({days: N, caught: tp, precision_pct: flagged ? Math.round(1000 * tp / flagged) / 10 : 0, recall_pct: churners ? Math.round(1000 * tp / churners) / 10 : 0,
+        accuracy_pct: n ? Math.round(1000 * (tp + tn) / n) / 10 : 0});
+    }
+    return out;
+  }
+});
+</script>
+
+<script>
+const LABELS = {platform: 'Platform', city: 'City', basket: 'Basket', items: 'Items in first order', discount: 'Discount', join_date: 'Joining date', rent: 'Monthly rent'};
+const showTab = (id) => {
+  document.querySelectorAll('.cp-section').forEach((s) => { s.hidden = s.id !== id; });
+  document.querySelectorAll('.cp-tab').forEach((b) => { b.setAttribute('aria-selected', String(b.getAttribute('aria-controls') === id)); });
+  dash.setLink(id);
+};
+const bindControls = () => {
+  const p = dash.params();
+  const bind = (id, key, def, num, extra) => document.querySelectorAll(`#${id}`).forEach((s) => {
+    if (document.activeElement !== s) s.value = String(p[key] ?? def);
+    s.onchange = () => dash.setParams({[key]: num ? Number(s.value) : s.value, ...(extra || {})});
+  });
+  bind('cp-share', 'share', 2, true); bind('cp-fdim', 'fdim', '', false, {fval: ''}); bind('cp-cmp', 'cmp', 'platform', false); bind('cp-view', 'view', 'missed', false);
+  document.querySelectorAll('#cp-clear').forEach((b) => { b.onclick = () => dash.setParams({fdim: '', fval: ''}); b.disabled = !p.fdim; });
+  document.querySelectorAll('.cp-tab').forEach((b) => { b.onclick = () => showTab(b.getAttribute('aria-controls')); });
+  ['cp-c0', 'cp-c1', 'cp-c2'].forEach((c, i) => document.querySelectorAll(`.${c}`).forEach((e) => { e.style.background = dash.colors[i]; }));
+};
+dash.onData(bindControls);
+if (location.hash === '#team') showTab('team');
+let printOpen = null;
+window.addEventListener('beforeprint', () => { if (printOpen === null) { printOpen = [...document.querySelectorAll('.cp-section')].filter((s) => !s.hidden).map((s) => s.id); document.querySelectorAll('.cp-section').forEach((s) => { s.hidden = false; }); } });
+window.addEventListener('afterprint', () => { if (printOpen) { document.querySelectorAll('.cp-section').forEach((s) => { s.hidden = !printOpen.includes(s.id); }); printOpen = null; } });
+
+const fmt = d3.format(','), P = (v) => `${d3.format('.1f')(v).replace(/\.0$/, '')}%`;
+const num = (v, field) => (v == null ? '—' : field.endsWith('_pct') ? d3.format('.1f')(v).replace(/\.0$/, '') : fmt(v));
+const field = (name, src, f) => dash.draw(name, (el) => {
+  const k = dash.data(src); el.classList.remove('dash-skeleton');
+  el.textContent = k.status === 'ok' && k.data && k.data.length ? num(k.data[0][f], f) : '—';
+});
+for (const [n, f] of Object.entries({'k-leavers': 'leavers', 'k-caught': 'caught', 'k-recall': 'recall_pct', 'k-share': 'share_pct', 'k-precision': 'precision_pct',
+  't-leavers': 'leavers', 't-caught': 'caught', 't-missed': 'missed', 't-false': 'false_alarms', 't-precision': 'precision_pct', 't-recall': 'recall_pct'})) field(n, 'kpi', f);
+for (const [n, f] of Object.entries({'s-onein': 'one_in', 's-joiners': 'joiners', 's-leavers': 'leavers', 's-median': 'median_day'})) field(n, 'timing', f);
+const pick = (name, src, key, val) => dash.draw(name, (el) => {
+  const s = dash.data(src); el.classList.remove('dash-skeleton');
+  const r = s.status === 'ok' && s.data ? s.data.find((x) => x[key] === val) : null; el.textContent = r ? fmt(r.customers) : '—';
+});
+pick('s-nowarn', 'leaver_outcome', 'status', 'Missed: no warning in the app');
+pick('s-close', 'missed_closeness', 'gap', 'Up to 2 times the list');
+pick('s-later', 'flagged_funnel', 'step', 'Left at any time');
+
+dash.draw('fval', (sel) => {
+  const p = dash.params(), c = dash.data('customers');
+  if (!p.fdim) { sel.replaceChildren(new Option('Pick a field first', '')); sel.disabled = true; return; }
+  sel.disabled = false;
+  const counts = new Map(); if (c.status === 'ok') for (const r of c.data) { const v = r[p.fdim] ?? 'Unknown'; counts.set(v, (counts.get(v) || 0) + 1); }
+  const vals = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  sel.replaceChildren(new Option(`All (${LABELS[p.fdim]})`, ''), ...vals.map(([v, n]) => new Option(`${v} (${fmt(n)})`, v)));
+  sel.value = p.fval ?? '';
+  sel.onchange = () => dash.setParams({fval: sel.value});
+});
+dash.draw('focus-chip', (el) => {
+  const p = dash.params(), k = dash.data('kpi'); el.classList.remove('dash-skeleton');
+  if (!p.fdim || !p.fval) { el.textContent = 'Showing all July joiners'; return; }
+  el.textContent = `Showing ${LABELS[p.fdim]}: ${p.fval}` + (k.status === 'ok' && k.data && k.data.length ? ` (${fmt(k.data[0].joiners)} customers)` : '');
+});
+
+const tipBox = (el) => d3.select(el).append('div').attr('class', 'cp-tip').attr('hidden', true);
+const showTip = (tip, el, ev, title, rows, note) => {
+  tip.attr('hidden', null).selectAll('*').remove(); tip.append('div').attr('class', 'cp-tt').text(title);
+  rows.forEach(([k, v]) => { const r = tip.append('div').attr('class', 'cp-tr'); r.append('span').text(k); r.append('b').text(v); });
+  if (note) tip.append('div').attr('class', 'cp-tn').text(note);
+  const [mx, my] = d3.pointer(ev, el), w = tip.node().offsetWidth;
+  tip.style('left', `${Math.min(Math.max(0, mx + 12), el.clientWidth - w)}px`).style('top', `${my + 14}px`);
+};
+const msgIn = (el, t) => { const m = document.createElement('div'); m.className = 'cp-msg'; m.textContent = t; el.append(m); };
+
+// funnel: one tapering band per step, width proportional to the first step, drop-off and reason on the right
+window.cpFunnel = (el, src, firstLabel, opts = {}) => {
+  const res = dash.data(src); el.replaceChildren();
+  if (res.status === 'error') return msgIn(el, 'This funnel could not load its data.');
+  if (res.status !== 'ok' || !res.data || !res.data.length) return msgIn(el, '—');
+  const rows = res.data, W = Math.max(el.clientWidth, 300), narrow = W < 560, noteW = narrow ? 0 : Math.min(W * 0.36, 280);
+  const fw = W - noteW - (narrow ? 0 : 16), stepH = narrow ? 64 : 58, gap = 4, H = rows.length * (stepH + gap);
+  const base = opts.base || 0, v0 = rows[base].customers || 1, minW = fw * 0.12, cx = fw / 2;
+  const wOf = (v, i) => (i < base ? fw : Math.max(minW, fw * (base ? 0.8 : 1) * v / v0));
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `${el.closest('section, article')?.querySelector('h2')?.textContent ?? 'Funnel'}: ${rows.map((r) => `${r.step} ${r.customers}`).join(', ')}`);
+  const tip = tipBox(el);
+  const wrap = (text, width) => { const words = String(text).split(' '); const lines = []; let line = '';
+    const t = svg.append('text'); for (const w of words) { t.text(line ? `${line} ${w}` : w); if (t.node().getComputedTextLength() > width && line) { lines.push(line); line = w; } else line = line ? `${line} ${w}` : w; }
+    if (line) lines.push(line); t.remove(); return lines; };
+  rows.forEach((d, i) => {
+    const y = i * (stepH + gap), wt = wOf(d.customers, i), wb = i < rows.length - 1 ? wOf(rows[i + 1].customers, i + 1) : wt * 0.92;
+    const g = svg.append('g');
+    g.append('path').attr('d', `M${cx - wt / 2},${y} L${cx + wt / 2},${y} L${cx + wb / 2},${y + stepH} L${cx - wb / 2},${y + stepH} Z`)
+      .style('fill', dash.colors[i === rows.length - 1 ? 0 : 0]).style('fill-opacity', String(0.12 + 0.5 * (i / Math.max(1, rows.length - 1))))
+      .style('stroke', dash.colors[0]).style('stroke-width', '1');
+    g.append('text').attr('class', 'cp-fv').attr('x', cx).attr('y', y + stepH / 2 - 6).attr('text-anchor', 'middle')
+      .text(i === 0 ? fmt(d.customers) : d.pct_label != null ? `${fmt(d.customers)}  ·  ${P(d.pct_label)} ${d.pct_of}` : `${fmt(d.customers)}  ·  ${P(d.pct_of_first)} of ${firstLabel}`);
+    g.append('text').attr('class', 'cp-fl').attr('x', cx).attr('y', y + stepH / 2 + 12).attr('text-anchor', 'middle').text(d.step);
+    if (i > 0 && d.dropped > 0) {
+      if (!narrow) {
+        const lines = [`−${fmt(d.dropped)} ${d.why_dropped}`];
+        const ls = wrap(lines[0], noteW - 8), ny = y - gap / 2 - (ls.length - 1) * 7;
+        const t = g.append('text').attr('class', 'cp-fd').attr('x', fw + 16).attr('y', ny).attr('dy', '0.35em');
+        ls.forEach((l, j) => t.append('tspan').attr('x', fw + 16).attr('dy', j ? '1.2em' : '0.35em').text(l));
+        g.append('line').attr('x1', cx + Math.max(wt, wOf(rows[i - 1].customers, i - 1)) / 2 + 4).attr('x2', fw + 10).attr('y1', y - gap / 2).attr('y2', y - gap / 2)
+          .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+      }
+    }
+    g.append('rect').attr('x', 0).attr('y', y).attr('width', W).attr('height', stepH).style('fill', 'transparent')
+      .on('mousemove', (ev) => showTip(tip, el, ev, d.step, [['Customers', fmt(d.customers)], ...(d.pct_label != null ? [[`Share ${d.pct_of}`, P(d.pct_label)]] : []), [`Share of ${firstLabel}`, P(d.pct_of_first)], ['Share of the step before', P(d.pct_of_previous)], ['Dropped at this step', fmt(d.dropped)]],
+        i > 0 && d.dropped ? `Dropped: ${d.why_dropped}.` : ''))
+      .on('mouseleave', () => tip.attr('hidden', true));
+  });
+  if (narrow) {
+    const notes = d3.select(el).append('div').attr('class', 'cp-sub');
+    rows.slice(1).filter((d) => d.dropped > 0).forEach((d) => notes.append('div').text(`−${fmt(d.dropped)} at "${d.step}": ${d.why_dropped}`));
+  }
+};
+
+window.cpHBars = (el, src, cat, parts, right, tipRows, note) => {
+  const res = dash.data(src); el.replaceChildren();
+  if (res.status === 'error') return msgIn(el, 'This chart could not load its data.');
+  if (res.status !== 'ok' || !res.data || !res.data.length) return msgIn(el, '—');
+  const rows = res.data, W = Math.max(el.clientWidth, 280), rowH = 28, top = 4, H = top + rows.length * rowH + 4;
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', el.closest('section, article')?.querySelector('h2')?.textContent ?? 'Chart');
+  const probe = svg.append('g'), tw = (t, c) => { const x = probe.append('text').attr('class', c || null).text(t); const w = x.node().getComputedTextLength(); x.remove(); return w; };
+  const lw = d3.max(rows, (d) => tw(d[cat], 'cp-cat')) || 80, rw = d3.max(rows, (d) => tw(right(d))) || 30; probe.remove();
+  const left = Math.min(lw + 10, W * 0.5), x = d3.scaleLinear().domain([0, d3.max(rows, (d) => d3.sum(parts, (p) => d[p.key])) || 1]).range([left, Math.max(left + 20, W - rw - 10)]);
+  const tip = tipBox(el);
+  const g = svg.selectAll('g.r').data(rows).join('g').attr('class', 'r').attr('transform', (d, i) => `translate(0,${top + i * rowH})`);
+  g.append('text').attr('class', 'cp-cat').attr('x', left - 8).attr('y', rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d[cat]);
+  parts.forEach((p, j) => g.append('rect').attr('y', 5).attr('height', rowH - 10).attr('rx', 2)
+    .attr('x', (d) => x(d3.sum(parts.slice(0, j), (q) => d[q.key]))).attr('width', (d) => Math.max(0, x(d[p.key]) - x(0) - (d[p.key] > 0 ? 1 : 0)))
+    .each(function (d) { this.style.fill = typeof p.color === 'function' ? p.color(d) : p.color; }));
+  g.append('text').attr('x', (d) => x(d3.sum(parts, (p) => d[p.key])) + 6).attr('y', rowH / 2).attr('dy', '0.35em').text(right);
+  g.append('rect').attr('x', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+    .on('mousemove', (ev, d) => showTip(tip, el, ev, d[cat], tipRows(d), note ? note(d) : ''))
+    .on('mouseleave', () => tip.attr('hidden', true));
+};
+
+const LC = [{key: 'caught', color: dash.colors[0]}, {key: 'missed', color: dash.colors[1]}];
+const leaverTip = (d) => [['Leavers', fmt(d.leavers)], ['Caught', fmt(d.caught)], ['Missed', fmt(d.missed)], ['Recall', P(d.recall_pct)]];
+dash.draw('leaver-funnel', (el) => cpFunnel(el, 'leaver_funnel', 'leavers'));
+dash.draw('cohort-funnel', (el) => cpFunnel(el, 'cohort_funnel', 'joiners', {base: 1}));
+for (const key of ['joined', 'churned', 'caught', 'early30', 'early45']) {
+  dash.draw(`g-${key}`, (el) => { const s = dash.data('cohort_funnel'); el.classList.remove('dash-skeleton');
+    const r = s.status === 'ok' && s.data ? s.data.find((x) => x.key === key) : null; el.textContent = r ? fmt(r.customers) : '—'; });
+  dash.draw(`gp-${key}`, (el) => { const s = dash.data('cohort_funnel'); el.classList.remove('dash-skeleton');
+    const r = s.status === 'ok' && s.data ? s.data.find((x) => x.key === key) : null;
+    el.textContent = !r ? '—' : r.pct_label == null ? 'new rental customers' : `${P(r.pct_label)} ${r.pct_of}`; });
+}
+dash.draw('flag-funnel', (el) => cpFunnel(el, 'flagged_funnel', 'flagged'));
+dash.draw('leaver-outcome', (el) => cpHBars(el, 'leaver_outcome', 'status', [{key: 'customers', color: (d) => (d.status === 'Caught' ? dash.colors[0] : dash.colors[1])}],
+  (d) => `${fmt(d.customers)} (${P(d.share_pct)})`, (d) => [['Leavers', fmt(d.customers)], ['Share of all leavers', P(d.share_pct)]]));
+dash.draw('closeness', (el) => cpHBars(el, 'missed_closeness', 'gap', [{key: 'customers', color: dash.colors[1]}],
+  (d) => `${fmt(d.customers)} (${P(d.share_pct)})`, (d) => [['Missed leavers', fmt(d.customers)], ['Share of scored missed leavers', P(d.share_pct)]]));
+dash.draw('seg-leavers', (el) => cpHBars(el, 'segments', 'segment', LC, (d) => (d.leavers ? `${P(d.recall_pct)} caught` : 'no leavers'),
+  (d) => [['Customers', fmt(d.customers)], ['Leavers', fmt(d.leavers)], ['Leave rate', P(d.leave_rate_pct)], ['Caught', fmt(d.caught)], ['Missed', fmt(d.missed)], ['Recall', P(d.recall_pct)]]));
+dash.draw('seg-flagged', (el) => cpHBars(el, 'segments', 'segment', [{key: 'caught', color: dash.colors[0]}, {key: 'false_alarms', color: dash.colors[2]}],
+  (d) => (d.flagged ? `${P(d.precision_pct)} left` : 'none flagged'),
+  (d) => [['Customers', fmt(d.customers)], ['Flagged', fmt(d.flagged)], ['Left by day 90', fmt(d.caught)], ['False alarms', fmt(d.false_alarms)], ['Precision', P(d.precision_pct)]]));
+dash.draw('warning', (el) => cpHBars(el, 'by_warning', 'group', LC, (d) => `${P(d.recall_pct)} caught`, leaverTip));
+dash.draw('week', (el) => cpHBars(el, 'by_week', 'group', LC, (d) => `${P(d.recall_pct)} caught`, leaverTip));
+dash.draw('reason', (el) => cpHBars(el, 'by_reason', 'group', LC, (d) => `${P(d.recall_pct)} caught`, leaverTip));
+dash.draw('lead-buckets', (el) => cpHBars(el, 'lead_buckets', 'group', [{key: 'churners', color: (d) => (d.group.startsWith('Caught') ? dash.colors[0] : dash.colors[1])}],
+  (d) => `${fmt(d.churners)} (${P(d.share_pct)})`, (d) => [['Churners', fmt(d.churners)], ['Share of all churners', P(d.share_pct)]], (d) => d.example));
+dash.draw('notice', (el) => cpHBars(el, 'notice', 'notice', [{key: 'caught', color: dash.colors[0]}], (d) => `${fmt(d.caught)} (${P(d.share_pct)})`,
+  (d) => [['Caught leavers', fmt(d.caught)], ['Share of caught leavers', P(d.share_pct)]]));
+
+const fillTable = (tb, src, cols, limit) => {
+  const s = dash.data(src); tb.replaceChildren();
+  if (s.status !== 'ok' || !s.data) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.textContent = s.status === 'error' ? 'This table could not load its data.' : '—'; return; }
+  for (const r of s.data.slice(0, limit)) {
+    const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(String(r[cols[0][0]]));
+    for (const [c, kind] of cols) { const td = tr.insertCell(), v = r[c]; if (kind === 'l') td.className = 'l';
+      td.textContent = v == null || v === '' ? '—' : kind === 'id' ? String(v) : kind === 'pct' ? d3.format('.1f')(v) : kind === 'pct2' ? d3.format('.2f')(v) : typeof v === 'number' ? fmt(v) : v; }
+  }
+};
+dash.draw('catch-day', (el) => cpHBars(el, 'caught_by_day', 'checkpoint', [{key: 'caught', color: dash.colors[0]}],
+  (d) => `${fmt(d.caught)} (${P(d.caught_pct)} of leavers)`,
+  (d) => [['Leavers caught so far', fmt(d.caught)], ['Share of all leavers', P(d.caught_pct)], [`Already asked before day ${d.day}`, fmt(d.asked_before)], ['Leavers within 90 days', fmt(d.leavers)]],
+  (d) => 'Caught = flagged on a checkpoint up to this day, before asking.'));
+dash.draw('share-table', (tb) => fillTable(tb, 'share_table', [['share_pct'], ['calls'], ['flagged'], ['caught'], ['precision_pct', 'pct'], ['recall_pct', 'pct'], ['accuracy_pct', 'pct'], ['early30_pct', 'pct'], ['early45_pct', 'pct']], 10));
+const pickPct = (name, src, test, f) => dash.draw(name, (el) => {
+  const s = dash.data(src); el.classList.remove('dash-skeleton');
+  const r = s.status === 'ok' && s.data ? s.data.find(test) : null; el.textContent = r ? d3.format('.1f')(r[f]).replace(/\.0$/, '') : '—';
+});
+pickPct('s-d30', 'cohort_funnel', (r) => r.key === 'early30', 'pct_label');
+pickPct('s-d45', 'cohort_funnel', (r) => r.key === 'early45', 'pct_label');
+dash.draw('seg-table', (tb) => fillTable(tb, 'segments', [['segment', 'l'], ['customers'], ['leavers'], ['leave_rate_pct', 'pct'], ['caught'], ['missed'], ['recall_pct', 'pct'], ['flagged'], ['false_alarms'], ['precision_pct', 'pct']], 1000));
+const EXPLORER_LIMIT = 300;
+dash.draw('explorer', (tb) => fillTable(tb, 'explorer', [['customer'], ['user_id', 'id'], ['status', 'l'], ['leave_day'], ['first_flag_day'], ['days_before'], ['lead_bucket', 'l'], ['warn_day'], ['best_rank_pct', 'pct2'], ['reason', 'l'], ['platform', 'l'], ['city', 'l'], ['basket', 'l'], ['rent', 'l'], ['later', 'l']], EXPLORER_LIMIT));
+dash.draw('explorer-count', (el) => {
+  const s = dash.data('explorer'); el.classList.remove('dash-skeleton');
+  if (s.status !== 'ok' || !s.data) { el.textContent = '—'; return; }
+  el.textContent = s.data.length > EXPLORER_LIMIT ? `Showing the ${fmt(EXPLORER_LIMIT)} riskiest of ${fmt(s.data.length)} customers. Download every row from Sources.` : `${fmt(s.data.length)} customers.`;
+});
+
+// ---- how-early distribution: histogram of days before asking, tails shaded, median line ----
+const REGION_COLOR = (r) => (r === 'left' ? dash.colors[1] : r === 'right' ? dash.colors[0] : dash.colors[2]);
+dash.draw('lead-hist', (el) => {
+  const res = dash.data('lead_hist'), sm = dash.data('lead_summary'); el.replaceChildren();
+  if (res.status === 'error') return msgIn(el, 'This chart could not load its data.');
+  if (res.status !== 'ok' || !res.data || !res.data.length) return msgIn(el, '—');
+  const rows = res.data, s = sm.status === 'ok' && sm.data && sm.data.length ? sm.data[0] : null;
+  if (!s || !s.caught) return msgIn(el, 'No churner was caught in this group at this call share.');
+  const W = Math.max(el.clientWidth, 300), H = 280, m = {t: 34, r: 10, b: 40, l: 42};
+  const x = d3.scaleLinear().domain([0, 80]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.count) || 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `Caught churners by days before asking: median ${s.median} days; ${s.left} caught under 15 days before, ${s.right} caught 45 or more days before`);
+  const band = (lo, hi, label, anchor) => {
+    svg.append('rect').attr('x', x(lo)).attr('width', x(hi) - x(lo)).attr('y', m.t - 26).attr('height', H - m.b - m.t + 26).style('fill', 'var(--cds-border)').style('opacity', '0.35');
+    svg.append('text').attr('class', 'cp-cat').attr('x', anchor === 'start' ? x(lo) + 6 : x(hi) - 6).attr('y', m.t - 12).attr('text-anchor', anchor).text(label);
+  };
+  band(0, 15, 'Left tail: caught late', 'start'); band(45, 80, 'Right tail: caught early', 'end');
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(d3.format(',')))
+    .call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').style('stroke', 'var(--cds-border)').style('stroke-opacity', '0.6'));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0, 15, 30, 45, 60, 75]).tickSizeOuter(0))
+    .call((g) => g.select('.domain').style('stroke', 'var(--cds-border)')).call((g) => g.selectAll('line').style('stroke', 'var(--cds-border)'));
+  svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text('Days before asking to return (first flag)');
+  svg.append('text').attr('transform', `translate(12,${(m.t + H - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Churners caught');
+  const g = svg.selectAll('g.b').data(rows).join('g').attr('class', 'b');
+  g.append('rect').attr('x', (d) => x(d.lo) + 1).attr('width', (d) => Math.max(1, x(d.hi + 1) - x(d.lo) - 2)).attr('y', (d) => y(d.count))
+    .attr('height', (d) => Math.max(0, y(0) - y(d.count))).attr('rx', 2).each(function (d) { this.style.fill = REGION_COLOR(d.region); });
+  const mx = x(s.median);
+  svg.append('line').attr('x1', mx).attr('x2', mx).attr('y1', m.t - 2).attr('y2', H - m.b).style('stroke', 'var(--color-fg)').style('stroke-width', '1.5').style('stroke-dasharray', '4 3');
+  svg.append('text').attr('class', 'cp-cat').attr('x', mx + 5).attr('y', m.t + 10).text(`median ${d3.format('.0f')(s.median)} days`);
+  const tip = tipBox(el);
+  g.append('rect').attr('x', (d) => x(d.lo)).attr('width', (d) => x(d.hi + 1) - x(d.lo)).attr('y', m.t).attr('height', H - m.b - m.t).style('fill', 'transparent')
+    .on('mousemove', (ev, d) => showTip(tip, el, ev, `${d.bin} days before asking`, [['Churners caught', fmt(d.count)], ['Share of caught churners', P(d.share_pct)], [`Caught at least ${d.lo} days before`, P(d.at_least_pct)]],
+      d.region === 'left' ? 'Left tail: flagged less than 15 days before they asked.' : d.region === 'right' ? 'Right tail: flagged 45 or more days before they asked.' : 'Middle: flagged 15 to 44 days before they asked.'))
+    .on('mouseleave', () => tip.attr('hidden', true));
+});
+dash.draw('lead-legend', (el) => {
+  const sm = dash.data('lead_summary'); el.replaceChildren(); el.classList.remove('dash-skeleton');
+  const s = sm.status === 'ok' && sm.data && sm.data.length ? sm.data[0] : null; if (!s) { el.textContent = '—'; return; }
+  for (const [r, label, n, pct] of [['left', 'Left tail, under 15 days', s.left, s.left_pct], ['middle', '15 to 44 days', s.middle, s.middle_pct], ['right', 'Right tail, 45+ days', s.right, s.right_pct]]) {
+    const sp = document.createElement('span'), sw = document.createElement('i'); sw.className = 'cp-sw'; sw.style.background = REGION_COLOR(r);
+    sp.append(sw, `${label}: ${fmt(n)} (${P(pct)})`); el.append(sp);
+  }
+});
+dash.draw('lead-sentence', (el) => {
+  const sm = dash.data('lead_summary'); el.classList.remove('dash-skeleton');
+  const s = sm.status === 'ok' && sm.data && sm.data.length ? sm.data[0] : null;
+  el.textContent = !s || !s.caught ? '—' : `At the riskiest ${s.share_pct}%, ${fmt(s.caught)} of ${fmt(s.churners)} churners were caught before they asked. Half were flagged ${d3.format('.0f')(s.median)} or more days ahead (mean ${s.mean}); the middle half were flagged between ${s.p25} and ${s.p75} days before asking.`;
+});
+dash.draw('lead-curve', (tb) => fillTable(tb, 'lead_curve', [['days'], ['caught'], ['precision_pct', 'pct'], ['recall_pct', 'pct'], ['accuracy_pct', 'pct']], 20));
+</script>
+<script>
+const MCP = [15, 30, 45, 60, 75];
+const M_ORDER = ['July', 'August', 'September 1-12', 'September 13-30', 'October', 'November'];
+const mByGroup = (rows) => {
+  const by = new Map();
+  for (const r of rows) { if (!by.has(r.m)) by.set(r.m, []); by.get(r.m).push(r); }
+  return [...by.entries()].sort((a, b) => M_ORDER.indexOf(a[0]) - M_ORDER.indexOf(b[0]));
+};
+const mPct = (a, b) => (b ? Math.round(1000 * a / b) / 10 : null);
+const monthsTable = (months, share, rule) => {
+  const out = [];
+  for (const [group, rows] of mByGroup(months)) {
+    const first = new Map(); let calls = 0;
+    for (const S of MCP) {
+      const k = `p${S}`, act = rows.filter((r) => r[k] != null);
+      if (!act.length) continue;
+      let pick;
+      if (rule === 'every') pick = act.filter((r) => r[k] <= share);
+      else if (rule === 'refill') pick = act.filter((r) => !first.has(r)).sort((a, b) => a[k] - b[k]).slice(0, Math.floor(act.length * share / 100));
+      else pick = act.filter((r) => r[k] <= share && !first.has(r));
+      calls += pick.length;
+      for (const r of pick) if (!first.has(r)) first.set(r, S);
+    }
+    let caught = 0, early30 = 0, early45 = 0; const leads = [];
+    for (const [r, S] of first) if (r.ld != null) { caught++; const l = r.ld - S; leads.push(l); if (l >= 30) early30++; if (l >= 45) early45++; }
+    leads.sort((a, b) => a - b); const n = leads.length;
+    const churners = rows.filter((r) => r.ld != null).length;
+    out.push({group, status: rows[0].f ? 'Final' : 'Early read', joined: rows.length, churners, calls, called: first.size, caught,
+      precision_pct: mPct(caught, first.size), recall_pct: mPct(caught, churners), early30, early45,
+      median_days_early: n ? (n % 2 ? leads[(n - 1) / 2] : (leads[n / 2 - 1] + leads[n / 2]) / 2) : null});
+  }
+  return out;
+};
+const monthsRank = (months) => mByGroup(months).map(([group, rows]) => {
+  const aps = [];
+  for (const S of MCP) {
+    const k = `p${S}`, act = rows.filter((r) => r[k] != null).sort((a, b) => a[k] - b[k]);
+    const npos = act.filter((r) => r.ld != null).length;
+    if (!npos) continue;
+    let tp = 0, sum = 0;
+    act.forEach((r, i) => { if (r.ld != null) { tp++; sum += tp / (i + 1); } });
+    aps.push(sum / npos);
+  }
+  return {group, status: rows[0].f ? 'Final' : 'Early read', pr_auc: aps.length ? Math.round(1000 * aps.reduce((a, b) => a + b, 0) / aps.length) / 1000 : null, checkpoints: aps.length};
+});
+dash.calc('months_table', {
+  inputs: ['months'],
+  title: 'Call list by test month',
+  description: 'For each test group: joiners, churners within 90 days (so far, for early-read groups), calls and customers called at the chosen share and calling rule, churners caught before asking, precision, recall and how early they were flagged.',
+  fn: (months) => { const p = dash.params(); return monthsTable(months, Number(p.share ?? 10), p.rule || 'skip'); },
+});
+dash.calc('months_rank', {
+  inputs: ['months'],
+  title: 'Ranking quality by test month',
+  description: 'PR-AUC at each checkpoint among customers still active (churner = asks to return by day 90), averaged over the checkpoints that have churners.',
+  fn: (months) => monthsRank(months),
+});
+dash.onData(() => {
+  const p = dash.params();
+  document.querySelectorAll('#cp-rule').forEach((s) => {
+    if (document.activeElement !== s) s.value = p.rule || 'skip';
+    s.onchange = () => dash.setParams({rule: s.value});
+  });
+});
+const mFmt = d3.format(','), mP = (v) => (v == null ? '—' : `${d3.format('.1f')(v).replace(/\.0$/, '')}%`);
+const mRange = (vals, f) => { const v = vals.filter((x) => x != null); if (!v.length) return '—'; const lo = d3.min(v), hi = d3.max(v); return lo === hi ? f(lo) : `${f(lo).replace('%', '')}-${f(hi)}`; };
+const mFinal = (src, key) => { const s = dash.data(src); return s.status === 'ok' && s.data ? s.data.filter((r) => r.status === 'Final').map((r) => r[key]) : null; };
+dash.draw('m-prec', (el) => { el.classList.remove('dash-skeleton'); const v = mFinal('months_table', 'precision_pct'); el.textContent = v ? mRange(v, mP) : '—'; });
+dash.draw('m-rec', (el) => { el.classList.remove('dash-skeleton'); const v = mFinal('months_table', 'recall_pct'); el.textContent = v ? mRange(v, mP) : '—'; });
+dash.draw('m-auc', (el) => { el.classList.remove('dash-skeleton'); const v = mFinal('months_rank', 'pr_auc'); el.textContent = v ? mRange(v, d3.format('.3f')) : '—'; });
+dash.draw('months-chart', (el) => {
+  const res = dash.data('months_table'); el.replaceChildren();
+  const msg = (t) => { const m = document.createElement('div'); m.className = 'cp-msg'; m.textContent = t; el.append(m); };
+  if (res.status === 'error') return msg('This chart could not load its data.');
+  if (res.status !== 'ok' || !res.data || !res.data.length) return msg('—');
+  const rows = res.data, W = Math.max(el.clientWidth, 280), rowH = 46, top = 4, H = top + rows.length * rowH + 22;
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Precision and recall of the call list for each test month, July out-of-fold and August to November trained on July');
+  const label = (d) => (d.status === 'Final' ? d.group : `${d.group} (early read)`);
+  const probe = svg.append('g'), tw = (t, c) => { const x = probe.append('text').attr('class', c || null).text(t); const w = x.node().getComputedTextLength(); x.remove(); return w; };
+  const lw = d3.max(rows, (d) => tw(label(d), 'cp-cat')) || 80, rw = tw('100%') + 8; probe.remove();
+  const left = Math.min(lw + 10, W * 0.45), x = d3.scaleLinear().domain([0, 100]).range([left, Math.max(left + 40, W - rw)]);
+  svg.append('g').attr('transform', `translate(0,${H - 18})`).call(d3.axisBottom(x).ticks(W < 500 ? 4 : 10).tickFormat((v) => `${v}%`).tickSizeOuter(0))
+    .call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)')).call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-axis)'));
+  const tip = d3.select(el).append('div').attr('class', 'cp-tip').attr('hidden', true);
+  const g = svg.selectAll('g.r').data(rows).join('g').attr('class', 'r').attr('transform', (d, i) => `translate(0,${top + i * rowH})`);
+  g.append('text').attr('class', 'cp-cat').attr('x', left - 8).attr('y', rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(label)
+    .style('opacity', (d) => (d.status === 'Final' ? 1 : 0.7));
+  [['precision_pct', 0, 5], ['recall_pct', 1, 24]].forEach(([k, c, y]) => {
+    g.append('rect').attr('x', x(0)).attr('y', y).attr('height', 16).attr('rx', 2).attr('width', (d) => Math.max(0, x(d[k] ?? 0) - x(0)))
+      .each(function (d) { this.style.fill = dash.colors[c]; this.style.opacity = d.status === 'Final' ? 1 : 0.5; });
+    g.append('text').attr('x', (d) => x(d[k] ?? 0) + 5).attr('y', y + 8).attr('dy', '0.35em').text((d) => mP(d[k]));
+  });
+  g.append('rect').attr('x', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+    .on('mousemove', (ev, d) => {
+      tip.attr('hidden', null).selectAll('*').remove(); tip.append('div').attr('class', 'cp-tt').text(label(d));
+      [['Customers called', mFmt(d.called)], ['Calls', mFmt(d.calls)], ['Churners caught', `${mFmt(d.caught)} of ${mFmt(d.churners)}`], ['Precision', mP(d.precision_pct)], ['Recall', mP(d.recall_pct)], ['Flagged 30+ days before asking', mFmt(d.early30)]]
+        .forEach(([k, v]) => { const r = tip.append('div').attr('class', 'cp-tr'); r.append('span').text(k); r.append('b').text(v); });
+      if (d.status !== 'Final') tip.append('div').attr('class', 'cp-tn').text('Not yet past day 90: churners counted so far only.');
+      const [mx, my] = d3.pointer(ev, el), w = tip.node().offsetWidth;
+      tip.style('left', `${Math.min(Math.max(0, mx + 12), el.clientWidth - w)}px`).style('top', `${my + 14}px`);
+    })
+    .on('mouseleave', () => tip.attr('hidden', true));
+});
+dash.draw('months-table', (tb) => {
+  const s = dash.data('months_table'), rk = dash.data('months_rank'); tb.replaceChildren();
+  const cols = ['group', 'status', 'joined', 'churners', 'calls', 'called', 'caught', 'precision_pct', 'recall_pct', 'early30', 'early45', 'median_days_early', 'pr_auc'];
+  if (s.status !== 'ok' || !s.data) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.textContent = s.status === 'error' ? 'This table could not load its data.' : '—'; return; }
+  const auc = new Map((rk.status === 'ok' && rk.data ? rk.data : []).map((r) => [r.group, r.pr_auc]));
+  for (const r of s.data) {
+    const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(r.group);
+    for (const c of cols) {
+      const td = tr.insertCell(), v = c === 'pr_auc' ? auc.get(r.group) : r[c];
+      if (c === 'group' || c === 'status') td.className = 'l';
+      td.textContent = v == null ? '—' : c.endsWith('_pct') ? d3.format('.1f')(v) : c === 'pr_auc' ? d3.format('.3f')(v) : typeof v === 'number' ? mFmt(v) : v;
+    }
+  }
+});
+</script>
+<script>
+const MCP = [15, 30, 45, 60, 75];
+const M_ORDER = ['July', 'August', 'September 1-12', 'September 13-30', 'October', 'November'];
+const mByGroup = (rows) => {
+  const by = new Map();
+  for (const r of rows) { if (!by.has(r.m)) by.set(r.m, []); by.get(r.m).push(r); }
+  return [...by.entries()].sort((a, b) => M_ORDER.indexOf(a[0]) - M_ORDER.indexOf(b[0]));
+};
+const mPct = (a, b) => (b ? Math.round(1000 * a / b) / 10 : null);
+const M_SHARES = [1, 2, 5, 10, 20], M_LEADS = [0, 15, 30, 45, 60];
+const mSim = (rows, share, rule) => {
+  const first = new Map(); let calls = 0;
+  for (const S of MCP) {
+    const k = `p${S}`, act = rows.filter((r) => r[k] != null);
+    if (!act.length) continue;
+    let pick;
+    if (rule === 'every') pick = act.filter((r) => r[k] <= share);
+    else if (rule === 'refill') pick = act.filter((r) => !first.has(r)).sort((a, b) => a[k] - b[k]).slice(0, Math.floor(act.length * share / 100));
+    else pick = act.filter((r) => r[k] <= share && !first.has(r));
+    calls += pick.length;
+    for (const r of pick) if (!first.has(r)) first.set(r, S);
+  }
+  return {first, calls};
+};
+const monthsGrid = (months, rule) => mByGroup(months).flatMap(([group, rows]) => {
+  const joined = rows.length, churners = rows.filter((r) => r.ld != null).length, nonch = joined - churners, status = rows[0].f ? 'Final' : 'Early read';
+  return M_SHARES.map((share, i) => {
+    const {first, calls} = mSim(rows, share, rule), leads = []; let fp = 0;
+    for (const [r, S] of first) { if (r.ld != null) leads.push(r.ld - S); else fp++; }
+    const tn = nonch - fp;
+    const o = {key: `${group}|${share}`, group, status, first_row: i === 0, share_pct: share, joined, churners, calls, called: first.size, base_acc: mPct(nonch, joined)};
+    for (const N of M_LEADS) {
+      const c = leads.filter((l) => l >= N).length;
+      o[`caught_${N}`] = c; o[`precision_${N}`] = mPct(c, first.size); o[`recall_${N}`] = mPct(c, churners); o[`accuracy_${N}`] = mPct(c + tn, joined);
+    }
+    return o;
+  });
+});
+dash.calc('months_grid', {
+  inputs: ['months'],
+  title: 'Every test month: scores by call share and lead time',
+  description: 'For every test month (July out-of-fold, August to November trained on July) and the chosen calling rule: at each call share, customers called, and churners flagged at least 0, 15, 30, 45 or 60 days before asking, as counts, precision (of customers called), recall (of all churners in the month) and accuracy ((those churners + non-churners never called) / all joiners). Call no one = share of joiners who did not churn.',
+  fn: (months) => monthsGrid(months, dash.params().rule || 'skip'),
+});
+const gFmt = d3.format(','), gLabel = (r) => (r.group === 'July' ? 'July (out-of-fold)' : r.status === 'Final' ? r.group : `${r.group} (early read)`);
+const gridTable = (tb, cols, kind) => {
+  const s = dash.data('months_grid'); tb.replaceChildren();
+  if (s.status !== 'ok' || !s.data) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length + 2; td.textContent = s.status === 'error' ? 'This table could not load its data.' : '—'; return; }
+  const heat = (c) => c.startsWith(kind);
+  const vals = s.data.flatMap((r) => cols.filter(heat).map((c) => r[c])).filter((v) => v != null);
+  const lo = kind === 'accuracy' ? (d3.min(vals) ?? 0) : 0, hi = d3.max(vals) ?? 1, span = hi - lo || 1;
+  for (const r of s.data) {
+    const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(r.key);
+    if (r.status !== 'Final') tr.style.opacity = '0.78';
+    const td0 = tr.insertCell(); td0.className = 'l'; td0.textContent = r.first_row ? gLabel(r) : '';
+    if (r.first_row) { td0.style.fontWeight = '600'; td0.style.whiteSpace = 'nowrap'; }
+    const td1 = tr.insertCell(); td1.className = 'l'; td1.textContent = `${r.share_pct}%`;
+    for (const c of cols) {
+      const td = tr.insertCell(), v = r[c];
+      td.textContent = v == null ? '—' : /^(precision|recall|accuracy|base)/.test(c) ? d3.format('.1f')(v) : gFmt(v);
+      if (heat(c) && v != null) td.style.background = `color-mix(in srgb, ${dash.colors[0]} ${Math.round(6 + 34 * (v - lo) / span)}%, transparent)`;
+    }
+    if (r.first_row) for (const td of tr.cells) td.style.borderTop = '2px solid var(--cds-chart-axis)';
+  }
+};
+const gL = (k) => M_LEADS.map((n) => `${k}_${n}`);
+dash.draw('months-all-prec', (tb) => gridTable(tb, ['called', ...gL('precision')], 'precision'));
+dash.draw('months-all-rec', (tb) => gridTable(tb, ['churners', ...gL('recall')], 'recall'));
+dash.draw('months-all-acc', (tb) => gridTable(tb, ['joined', 'base_acc', ...gL('accuracy')], 'accuracy'));
+dash.draw('months-all-caught', (tb) => gridTable(tb, gL('caught'), 'caught'));
+</script>
