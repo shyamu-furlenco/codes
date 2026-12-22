@@ -1,7 +1,9 @@
 # churn_90d: code handover (22 Dec 2026)
 
 The business handover (status, results, decisions, open items, asset links) is the Google Doc
-"Churn model handover: 90-day churn prediction". This file is the code guide only.
+"Churn model handover: 90-day churn prediction"
+(https://docs.google.com/document/d/1Cl5ri0drTpxalhMnW1XvudR5E7L5vJ7AzxP1gDO5rfM/edit; a copy of its first version is in
+`handover/churn_model_handover.html`). This file is the code guide only.
 
 ## What the model does
 For each new customer, at days 15, 30, 45, 60 and 75 after joining, it scores the risk that they ask to return
