@@ -1,0 +1,35 @@
+rows 305,859, churn 2.71%, data to 30-Nov-2026; reference = v11.1 (29 features)
+  done N1 all NPS features
+  done N2 detractor signal
+  done null 0
+  done null 1
+  done null 2
+
+NOISE LEVEL (largest mean within-day gain from random features): 0.0005; pass needs > 0.0010
+              group               model  folds better (of 12)  within-day gain  PR-AUC gain  ROC gain  top5 prec gain  top10 prec gain  top10 recall gain  OOT within-day gain  pass (this model)
+N1 all NPS features logistic regression                     6           0.0001       0.0000   -0.0002           -0.05            -0.00              -0.00              -0.0000              False
+N1 all NPS features   gradient boosting                     5          -0.0003       0.0001   -0.0002           -0.00            -0.01              -0.04              -0.0011              False
+N2 detractor signal logistic regression                     8           0.0002       0.0002   -0.0002           -0.03             0.00               0.01              -0.0006              False
+N2 detractor signal   gradient boosting                     5          -0.0002       0.0002   -0.0002           -0.04             0.03               0.12               0.0008              False
+             null 0 logistic regression                     5          -0.0000      -0.0001   -0.0000           -0.01            -0.01              -0.04               0.0003              False
+             null 0   gradient boosting                     8           0.0001      -0.0001    0.0001           -0.00             0.03               0.09              -0.0003              False
+             null 1 logistic regression                     4          -0.0001      -0.0001   -0.0000            0.01             0.01               0.02              -0.0004              False
+             null 1   gradient boosting                     6           0.0001       0.0002   -0.0002            0.04             0.06               0.23              -0.0001              False
+             null 2 logistic regression                     3          -0.0001      -0.0001   -0.0001           -0.01            -0.01              -0.03              -0.0007              False
+             null 2   gradient boosting                     6          -0.0005      -0.0003   -0.0003            0.01             0.02               0.06              -0.0006              False
+
+VERDICT (must pass for both models):
+group
+N1 all NPS features    False
+N2 detractor signal    False
+null 0                 False
+null 1                 False
+null 2                 False
+
+v11.1 reference, mean of 12 folds:
+                     within-day PR-AUC  PR-AUC  ROC-AUC  top 5% precision %  top 10% precision %  top 10% recall %
+model                                                                                                             
+gradient boosting               0.1710  0.2005   0.8003             20.4039              13.6671           50.4299
+logistic regression             0.1657  0.1824   0.7882             19.8009              13.0145           48.0289
+
+v11.1 out-of-time (train July, test August): {'logistic regression': 0.1602, 'gradient boosting': 0.1671}

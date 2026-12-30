@@ -1,0 +1,19 @@
+group,status,rule,joined,churners,calls,customers_called,caught,precision_pct,recall_pct,caught_30plus,caught_45plus,median_days_early,pr_auc_checkpoint_mean,checkpoints
+July,final,every,18129,2960,8660,3918,1463,37.3,49.4,723,535,29.0,0.323,5
+July,final,skip,18129,2960,3918,3918,1463,37.3,49.4,723,535,29.0,0.323,5
+July,final,refill,18129,2960,8650,8650,2026,23.4,68.4,1061,681,30.0,0.323,5
+August,final,every,16134,2621,7747,3445,1284,37.3,49.0,667,476,31.0,0.331,5
+August,final,skip,16134,2621,3445,3445,1284,37.3,49.0,667,476,31.0,0.331,5
+August,final,refill,16134,2621,7743,7743,1773,22.9,67.6,956,607,33.0,0.331,5
+September 1-12,final,every,7409,1161,3566,1556,584,37.5,50.3,304,229,31.5,0.343,5
+September 1-12,final,skip,7409,1161,1556,1556,584,37.5,50.3,304,229,31.5,0.343,5
+September 1-12,final,refill,7409,1161,3564,3564,804,22.6,69.3,438,299,34.0,0.343,5
+September 13-30,early read,every,7667,907,3678,1643,450,27.4,49.6,201,132,24.5,0.228,5
+September 13-30,early read,skip,7667,907,1643,1643,450,27.4,49.6,201,132,24.5,0.228,5
+September 13-30,early read,refill,7667,907,3676,3676,588,16.0,64.8,291,159,29.0,0.228,5
+October,early read,every,12060,601,4426,2135,260,12.2,43.3,54,13,15.0,0.086,5
+October,early read,skip,12060,601,2135,2135,260,12.2,43.3,54,13,15.0,0.086,5
+October,early read,refill,12060,601,4422,4422,314,7.1,52.2,59,13,15.0,0.086,5
+November,early read,every,11987,254,1897,1449,64,4.4,25.2,0,0,9.5,0.083,3
+November,early read,skip,11987,254,1449,1449,64,4.4,25.2,0,0,9.5,0.083,3
+November,early read,refill,11987,254,1896,1896,66,3.5,26.0,0,0,9.0,0.083,3

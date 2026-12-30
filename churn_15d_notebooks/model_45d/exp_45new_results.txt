@@ -1,0 +1,51 @@
+TARGET = churn between S and day 45 | rows 167,675, churn 1.57%, data to 30-Nov-2026; reference = v11.1 (29 features)
+  done E1 help & exit admin
+  done E2 address page
+  done E3 engagement pages
+  done P1 product mix
+  done T1 return / service tickets
+  done ALL new groups
+  done null 0
+  done null 1
+  done null 2
+
+NOISE LEVEL (largest mean within-day gain from random features): 0.0019; pass needs > 0.0038
+                      group               model  folds better (of 12)  within-day gain  PR-AUC gain  ROC gain  top5 prec gain  top10 prec gain  top10 recall gain  OOT within-day gain  pass (this model)
+       E1 help & exit admin logistic regression                     6          -0.0001       0.0002    0.0004            0.04             0.02               0.13               0.0016              False
+       E1 help & exit admin   gradient boosting                     6          -0.0017      -0.0015    0.0007            0.03             0.02               0.14               0.0001              False
+            E2 address page logistic regression                    10           0.0012       0.0010    0.0004            0.05            -0.03              -0.18               0.0030              False
+            E2 address page   gradient boosting                     5          -0.0007      -0.0004    0.0009           -0.07            -0.04              -0.23               0.0005              False
+        E3 engagement pages logistic regression                     8           0.0021       0.0023    0.0030            0.07             0.03               0.18               0.0019              False
+        E3 engagement pages   gradient boosting                     9           0.0028       0.0023    0.0059            0.18             0.10               0.60               0.0017              False
+             P1 product mix logistic regression                     9           0.0040       0.0070    0.0097            0.68             0.27               1.73               0.0073               True
+             P1 product mix   gradient boosting                     7           0.0034       0.0034    0.0065            0.47             0.33               2.08               0.0004              False
+T1 return / service tickets logistic regression                     5          -0.0015      -0.0005    0.0002           -0.03             0.01               0.05               0.0001              False
+T1 return / service tickets   gradient boosting                     3          -0.0005      -0.0012    0.0001            0.03             0.01               0.07              -0.0010              False
+             ALL new groups logistic regression                     9           0.0063       0.0096    0.0136            0.75             0.39               2.48               0.0089               True
+             ALL new groups   gradient boosting                    10           0.0110       0.0062    0.0118            0.63             0.38               2.44               0.0042               True
+                     null 0 logistic regression                     4          -0.0002      -0.0000   -0.0003           -0.02            -0.02              -0.14              -0.0003              False
+                     null 0   gradient boosting                     9           0.0008      -0.0000    0.0005            0.04             0.04               0.24              -0.0009              False
+                     null 1 logistic regression                     6          -0.0001       0.0001   -0.0001            0.05            -0.02              -0.13               0.0002              False
+                     null 1   gradient boosting                     8           0.0019       0.0000    0.0008            0.03             0.04               0.23              -0.0013              False
+                     null 2 logistic regression                     3          -0.0006      -0.0002   -0.0001            0.01            -0.05              -0.34              -0.0017              False
+                     null 2   gradient boosting                     7           0.0009      -0.0001    0.0008            0.02            -0.03              -0.21               0.0016              False
+
+VERDICT (must pass for both models):
+group
+ALL new groups                  True
+E1 help & exit admin           False
+E2 address page                False
+E3 engagement pages            False
+P1 product mix                 False
+T1 return / service tickets    False
+null 0                         False
+null 1                         False
+null 2                         False
+
+v11.1 reference, mean of 12 folds:
+                     within-day PR-AUC  PR-AUC  ROC-AUC  top 5% precision %  top 10% precision %  top 10% recall %
+model                                                                                                             
+gradient boosting               0.0854  0.0841   0.7584              8.4575               5.8733           37.4818
+logistic regression             0.0961  0.0878   0.7488              8.5720               6.0029           38.3225
+
+v11.1 out-of-time (train July, test August): {'logistic regression': 0.088, 'gradient boosting': 0.0632}

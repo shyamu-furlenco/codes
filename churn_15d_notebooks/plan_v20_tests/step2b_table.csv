@@ -1,0 +1,9 @@
+group,model,top10 better /12,top10 gain,top5 gain,top20 gain,top1 gain,top2 gain,cust top10 gain,PR-AUC gain,OOT top10 gain,pass,new
+C1 product mix + category counts,logistic regression,12,0.172,-0.02,0.113,-0.93,0.16,0.59,0.0002,0.28,True,p1=12.57 p2=8.75 p5=4.69 p10=2.79 p20=1.68 r10=54.14 cp10=7.08 cr10=57.10 cp20=4.86 pr_auc=0.087
+C1 product mix + category counts,gradient boosting,9,0.11,0.106,0.041,0.5,0.09,0.93,0.0031,0.179,True,p1=13.26 p2=8.85 p5=4.76 p10=2.89 p20=1.73 r10=55.97 cp10=7.72 cr10=60.10 cp20=5.03 pr_auc=0.098
+C2 C1 + order-system events,logistic regression,10,0.178,0.055,0.124,-0.25,0.38,0.56,0.0084,0.269,True,p1=13.26 p2=8.97 p5=4.76 p10=2.80 p20=1.69 r10=54.23 cp10=7.06 cr10=57.91 cp20=4.79 pr_auc=0.095
+C2 C1 + order-system events,gradient boosting,10,0.135,0.219,0.053,1.0,0.33,0.79,0.0122,0.213,True,p1=13.76 p2=9.08 p5=4.87 p10=2.91 p20=1.74 r10=56.42 cp10=7.58 cr10=60.77 cp20=4.98 pr_auc=0.107
+G3 category churn weights (fold-internal),logistic regression,10,0.119,-0.075,0.078,-0.72,0.02,0.77,0.0059,0.246,False,p1=12.79 p2=8.61 p5=4.63 p10=2.74 p20=1.64 r10=53.11 cp10=7.27 cr10=55.56 cp20=4.87 pr_auc=0.093
+G3 category churn weights (fold-internal),gradient boosting,9,0.129,0.125,0.047,0.25,0.08,1.02,0.0017,0.202,True,p1=13.01 p2=8.83 p5=4.78 p10=2.90 p20=1.74 r10=56.33 cp10=7.81 cr10=59.99 cp20=5.16 pr_auc=0.097
+C3 product mix + category churn weights,logistic regression,12,0.153,-0.082,0.08,-1.09,0.19,0.79,0.0058,0.246,False,p1=12.41 p2=8.79 p5=4.63 p10=2.77 p20=1.64 r10=53.79 cp10=7.28 cr10=56.30 cp20=4.89 pr_auc=0.093
+C3 product mix + category churn weights,gradient boosting,11,0.144,0.163,0.064,0.29,0.17,1.15,0.0036,0.168,True,p1=13.04 p2=8.93 p5=4.82 p10=2.92 p20=1.75 r10=56.63 cp10=7.94 cr10=60.90 cp20=5.26 pr_auc=0.099

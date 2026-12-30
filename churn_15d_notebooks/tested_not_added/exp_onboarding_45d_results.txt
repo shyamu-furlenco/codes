@@ -1,0 +1,43 @@
+TARGET = churn between S and day 45 | rows 167,675, churn 1.57%, data to 30-Nov-2026; reference = v11.1 (29 features)
+  done O1 tickets
+  done O2 delivery friction
+  done O3 early service requests
+  done O4 all onboarding
+  done null 0
+  done null 1
+  done null 2
+
+NOISE LEVEL (largest mean within-day gain from random features): 0.0019; pass needs > 0.0038
+                    group               model  folds better (of 12)  within-day gain  PR-AUC gain  ROC gain  top5 prec gain  top10 prec gain  top10 recall gain  OOT within-day gain  pass (this model)
+               O1 tickets logistic regression                     2          -0.0031      -0.0016   -0.0007           -0.10            -0.04              -0.26              -0.0023              False
+               O1 tickets   gradient boosting                     5          -0.0008      -0.0005   -0.0008            0.06             0.00               0.08               0.0001              False
+     O2 delivery friction logistic regression                     7          -0.0001       0.0000   -0.0011            0.03            -0.03              -0.19              -0.0001              False
+     O2 delivery friction   gradient boosting                     6           0.0000      -0.0003    0.0004            0.16            -0.02              -0.13              -0.0036              False
+O3 early service requests logistic regression                     2          -0.0023      -0.0004    0.0000            0.05            -0.03              -0.22               0.0002              False
+O3 early service requests   gradient boosting                     8          -0.0003      -0.0003    0.0006            0.02             0.03               0.18              -0.0020              False
+        O4 all onboarding logistic regression                     1          -0.0041      -0.0019   -0.0020           -0.08            -0.04              -0.28              -0.0015              False
+        O4 all onboarding   gradient boosting                     8           0.0001      -0.0015   -0.0013            0.03            -0.05              -0.28              -0.0002              False
+                   null 0 logistic regression                     4          -0.0002      -0.0000   -0.0003           -0.02            -0.02              -0.14              -0.0003              False
+                   null 0   gradient boosting                     9           0.0008      -0.0000    0.0005            0.04             0.04               0.24              -0.0009              False
+                   null 1 logistic regression                     6          -0.0001       0.0001   -0.0001            0.05            -0.02              -0.13               0.0002              False
+                   null 1   gradient boosting                     8           0.0019       0.0000    0.0008            0.03             0.04               0.23              -0.0013              False
+                   null 2 logistic regression                     3          -0.0006      -0.0002   -0.0001            0.01            -0.05              -0.34              -0.0017              False
+                   null 2   gradient boosting                     7           0.0009      -0.0001    0.0008            0.02            -0.03              -0.21               0.0016              False
+
+VERDICT (must pass for both models):
+group
+O1 tickets                   False
+O2 delivery friction         False
+O3 early service requests    False
+O4 all onboarding            False
+null 0                       False
+null 1                       False
+null 2                       False
+
+v11.1 reference, mean of 12 folds:
+                     within-day PR-AUC  PR-AUC  ROC-AUC  top 5% precision %  top 10% precision %  top 10% recall %
+model                                                                                                             
+gradient boosting               0.0854  0.0841   0.7584              8.4575               5.8733           37.4818
+logistic regression             0.0961  0.0878   0.7488              8.5720               6.0029           38.3225
+
+v11.1 out-of-time (train July, test August): {'logistic regression': 0.088, 'gradient boosting': 0.0632}

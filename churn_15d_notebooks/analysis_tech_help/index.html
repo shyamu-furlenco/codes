@@ -1,0 +1,290 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  .tt { display: flex; flex-direction: column; gap: var(--cds-gap-xl); max-width: 1100px; }
+  .tt h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .tt h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+  .tt .lede { font-size: var(--cds-font-size-body); color: var(--color-fg); max-width: 70ch; margin: var(--cds-gap-sm) 0 0; line-height: 1.5; }
+  .tt .lede b { font-variant-numeric: tabular-nums; }
+  .tt .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 0; max-width: 75ch; line-height: 1.45; }
+  .tt section { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .tt .chart { position: relative; min-height: 220px; }
+  .tt .scroll { overflow-x: auto; }
+  .tt .chart svg { display: block; }
+  .tt .chart text { font-family: var(--font-anthropic-sans); fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+  .tt .chart text.muted { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .tt .chart text.halo { paint-order: stroke; stroke: var(--color-bg); stroke-width: 4px; stroke-linejoin: round; }
+  .tt .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border);
+             box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm);
+             font-size: var(--cds-font-size-caption); color: var(--color-fg); max-width: 260px; line-height: 1.4; z-index: 2; }
+  .tt .legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+  .tt .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .tt .sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+  .tt .sw.dot { border-radius: 50%; }
+  .tt .sw.tick { width: 3px; height: 14px; border-radius: 0; background: var(--color-fg-muted); }
+  .tt .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-xl); }
+  .tt .grid2 > section { min-width: 0; }
+  .tt details { font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); max-width: 80ch; line-height: 1.5; }
+  .tt details summary { cursor: pointer; color: var(--color-fg); font-size: var(--cds-font-size-body); }
+  .tt details li { margin: 4px 0; }
+</style>
+
+<div class="tt">
+  <header id="top">
+    <h1>Tech tickets to churn</h1>
+    <p class="lede">Of the <b data-draw="n30" data-source="funnel" data-field="count" data-where="step=5" class="dash-skeleton">—</b> customers who raised a tech ticket while renting and not leaving,
+      <b data-draw="pct" data-source="funnel" data-field="pct_of_previous" data-where="step=6" class="dash-skeleton">—</b>% asked to leave within 30 days, against
+      <b data-draw="exp" data-source="funnel" data-field="pct_of_previous" data-where="step=7" class="dash-skeleton">—</b>% of similar customers without one. Billing problems and slow fixes come before most of it.</p>
+    <p class="sub">Tech help tickets from tech_all, 18 Mar to 3 Dec 2026, linked to customers by Fur ID and to full-exit return requests. "Similar customers" = all customers renting on the 15th of the same month, same tenure band and product.</p>
+  </header>
+
+  <section id="funnel">
+    <h2>From ticket raised to customer leaving</h2>
+    <p class="sub">Each bar keeps the tickets or customers that pass the step above it. The last step compares who actually left with how many similar customers would have.</p>
+    <div class="chart" data-draw="funnelChart" data-source="funnel"></div>
+  </section>
+
+  <section id="flow">
+    <h2>How tickets move: team, issue, outcome</h2>
+    <p class="sub">Customers renting and not leaving when they raised the ticket, counted once (first ticket), with 30 days of follow-up. Ribbon width = customers. Point at a ribbon for its numbers.</p>
+    <div class="legend">
+      <span><i class="sw" style="background: var(--color-bad)"></i>Left within 7 days</span>
+      <span><i class="sw" style="background: var(--cds-chart-status-critical); opacity: .55"></i>Left in 8-30 days</span>
+      <span><i class="sw" style="background: var(--cds-chart-muted)"></i>Still renting after 30 days</span>
+    </div>
+    <div class="chart scroll" data-draw="flowChart" data-source="flow" style="min-height: 420px"></div>
+  </section>
+
+  <section id="themes">
+    <h2>Which issues come before leaving</h2>
+    <p class="sub">Share who asked to leave within 30 days (dot, with 95% range) against similar customers (tick). "Couldn't raise a return" are customers already trying to leave.</p>
+    <div class="legend">
+      <span><i class="sw dot" style="background: var(--color-bad)"></i>Left within 30 days, 95% range</span>
+      <span><i class="sw tick"></i>Expected for similar customers</span>
+    </div>
+    <div class="chart" data-draw="themeChart" data-source="themes"></div>
+  </section>
+
+  <div class="grid2">
+    <section id="speed">
+      <h2>Slow fixes come before twice the churn</h2>
+      <p class="sub">Time from ticket to resolved / closed. Return-intent tickets left out.</p>
+      <div class="chart" data-draw="speedChart" data-source="speed"></div>
+    </section>
+    <section id="tenure">
+      <h2>Long-standing customers react most</h2>
+      <p class="sub">Customer tenure on the day of the ticket.</p>
+      <div class="chart" data-draw="tenureChart" data-source="tenure"></div>
+    </section>
+  </div>
+
+  <section id="timing">
+    <h2>How soon after the ticket they ask to leave</h2>
+    <p class="sub">Customers who asked to leave within 30 days of their ticket, by days in between.</p>
+    <div class="chart" data-draw="timingChart" data-source="timing" style="min-height: 180px"></div>
+  </section>
+
+  <details id="method">
+    <summary>How this is measured</summary>
+    <ul>
+      <li>Tickets: furlenco_analytics.default.tech_all (Vertical, Team, Issue Type, Status, dates). Customer: Fur ID matched to users; a phone number is used only where the Fur ID is missing. 531 tickets have no usable ID.</li>
+      <li>Leaving: the return request behind a full exit (rental_churn_query, churn_flag FULL; request date from returns). Only customers renting and with no exit request in the 45 days before the ticket are judged.</li>
+      <li>30-day follow-up: tickets up to 2 Oct 2026, so exits are recorded (pickups lag the request). Each customer counts once per chart, at their first ticket; the flow counts each customer once overall, so its theme totals can be lower than the theme chart's.</li>
+      <li>Expected: the same 30-day exit rate for every customer renting on the 15th of the ticket's month, same tenure band (0-3, 3-6, 6-12, 12+ months) and product (rental or UNLMTD).</li>
+      <li>This shows what happens after a ticket, not that the ticket causes it: harder problems take longer to fix and may also push customers out.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  const fmt = d3.format(",");
+  const rowOf = (id, key, val) => { const s = dash.data(id); return s.status === "ok" ? s.data.find((r) => String(r[key]) === String(val)) : null; };
+  function tipper(el) {
+    let tip = el.querySelector(".tip");
+    if (!tip) { tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; el.appendChild(tip); }
+    return {
+      show(ev, lines) {
+        tip.replaceChildren(...lines.map((l, i) => { const d = document.createElement("div"); d.textContent = l; if (i === 0) d.style.fontWeight = "600"; return d; }));
+        tip.hidden = false;
+        const box = el.getBoundingClientRect(); let x = ev.clientX - box.left + el.scrollLeft + 12, y = ev.clientY - box.top + 12;
+        const w = tip.offsetWidth; if (x + w > el.scrollLeft + el.clientWidth) x = Math.max(4, x - w - 24);
+        tip.style.left = x + "px"; tip.style.top = y + "px";
+      },
+      hide() { tip.hidden = true; }
+    };
+  }
+  window.ttTipper = tipper;
+  window.ttFmt = fmt;
+  window.ttRowOf = rowOf;
+
+  for (const [name, step, field, f] of [["n30", 5, "count", fmt], ["pct", 6, "pct_of_previous", d3.format(".1f")], ["exp", 7, "pct_of_previous", d3.format(".1f")]]) {
+    dash.draw(name, (el) => {
+      const s = dash.data("funnel");
+      if (s.status === "loading") return;
+      el.classList.remove("dash-skeleton");
+      const r = rowOf("funnel", "step", step);
+      el.textContent = r ? f(r[field]) : "—";
+    });
+  }
+</script>
+
+<script>
+  const fmt = window.ttFmt;
+  // Funnel: centred bars, width proportional to count; the last real step carries the expected count as a dashed outline.
+  dash.draw("funnelChart", (el) => {
+    const s = dash.data("funnel");
+    if (s.status !== "ok") { el.textContent = s.status === "error" ? "The funnel didn't load." : "—"; return; }
+    el.replaceChildren();
+    const rows = s.data.filter((r) => r.step <= 6).sort((a, b) => a.step - b.step);
+    const exp = s.data.find((r) => r.step === 7);
+    const W = el.clientWidth, rowH = 54, H = rows.length * rowH + 8, max = d3.max(rows, (r) => r.count);
+    const x = d3.scaleLinear([0, max], [0, W - 8]);
+    const svg = d3.select(el).append("svg").attr("width", W).attr("height", H).attr("role", "img")
+      .attr("aria-label", "Funnel from tech tickets raised to customers who asked to leave within 30 days");
+    const tip = window.ttTipper(el);
+    const g = svg.selectAll("g.step").data(rows).join("g").attr("class", "step").attr("transform", (r, i) => `translate(0,${i * rowH})`);
+    g.append("rect").attr("x", (r) => (W - x(r.count)) / 2).attr("y", 22).attr("height", 22).attr("width", (r) => Math.max(2, x(r.count))).attr("rx", 3)
+      .style("fill", (r) => r.step === 6 ? "var(--color-bad)" : dash.colors[0]).style("opacity", (r) => r.step === 6 ? 1 : 0.35 + 0.65 * (r.count / max))
+      .on("mousemove", (ev, r) => tip.show(ev, [r.stage, `${fmt(r.count)} ${r.unit}`, r.pct_of_previous == null ? "starting point" : `${r.pct_of_previous}% of the step above`, `${r.pct_of_first}% of all tickets`]))
+      .on("mouseleave", () => tip.hide());
+    if (exp) {
+      const last = rows[rows.length - 1], i = rows.length - 1;
+      svg.append("rect").attr("x", (W - x(exp.count)) / 2).attr("y", i * rowH + 22).attr("height", 22).attr("width", x(exp.count)).attr("rx", 3)
+        .style("fill", "none").style("stroke", "var(--color-fg)").style("stroke-dasharray", "4 3").style("stroke-width", 1.5);
+    }
+    const t = g.append("text").attr("x", W / 2).attr("y", 15).attr("text-anchor", "middle");
+    t.append("tspan").text((r) => r.stage + "  ");
+    t.append("tspan").style("font-weight", "600").attr("data-source", "funnel").attr("data-field", "count").attr("data-where", (r) => `step=${r.step}`).text((r) => fmt(r.count));
+    t.append("tspan").attr("class", "muted").text((r) => " " + r.unit);
+    t.append("tspan").attr("class", "muted").attr("data-source", "funnel").attr("data-field", "pct_of_previous").attr("data-where", (r) => `step=${r.step}`)
+      .text((r) => r.pct_of_previous == null ? "" : `  ${r.pct_of_previous}%`);
+    t.filter((r) => r.pct_of_previous != null).append("tspan").attr("class", "muted").text(" kept");
+    if (exp) {
+      const i = rows.length - 1, last = rows[i];
+      const lbl = svg.append("text").attr("class", "muted").attr("y", i * rowH + 38).attr("x", (W + Math.max(x(last.count), x(exp.count))) / 2 + 8);
+      lbl.append("tspan").text("expected ");
+      lbl.append("tspan").attr("data-source", "funnel").attr("data-field", "count").attr("data-where", "step=7").text(fmt(exp.count));
+      lbl.append("tspan").text(" (");
+      lbl.append("tspan").attr("data-source", "funnel").attr("data-field", "pct_of_previous").attr("data-where", "step=7").text(exp.pct_of_previous);
+      lbl.append("tspan").text("%)");
+      if ((W + x(exp.count)) / 2 + 150 > W) lbl.attr("x", 4).attr("y", i * rowH + 52).attr("text-anchor", "start");
+    }
+  });
+</script>
+
+<script>
+  const fmt = window.ttFmt;
+  // Flow diagram (team -> issue theme -> outcome), laid out by hand: three columns of stacked nodes and ribbons.
+  dash.draw("flowChart", (el) => {
+    const s = dash.data("flow");
+    if (s.status !== "ok") { el.textContent = s.status === "error" ? "The flow diagram didn't load." : "—"; return; }
+    el.replaceChildren();
+    const links = s.data.map((r) => ({...r, value: +r.value}));
+    const OUT = ["Still renting after 30 days", "Left in 8-30 days", "Left within 7 days"];
+    const colOf = (n) => OUT.includes(n) ? 2 : links.some((l) => l.stage === "team to issue" && l.source === n) ? 0 : 1;
+    const names = [...new Set(links.flatMap((l) => [l.source, l.target]))];
+    const nodes = names.map((n) => ({name: n, col: colOf(n),
+      value: Math.max(d3.sum(links.filter((l) => l.source === n), (l) => l.value), d3.sum(links.filter((l) => l.target === n), (l) => l.value))}));
+    const W = Math.max(el.clientWidth, 720), H = 420, nodeW = 12, pad = 10, top = 6;
+    const cols = [0, 1, 2].map((c) => nodes.filter((n) => n.col === c).sort((a, b) => c === 2 ? OUT.indexOf(a.name) - OUT.indexOf(b.name) : b.value - a.value));
+    const total = d3.sum(cols[0], (n) => n.value);
+    const k = d3.min(cols, (c) => (H - top * 2 - pad * (c.length - 1)) / d3.sum(c, (n) => n.value));
+    const xs = [0, (W - nodeW) * 0.46, W - nodeW - 170];
+    cols.forEach((c, ci) => { let y = top; c.forEach((n) => { n.x = xs[ci]; n.y = y; n.h = Math.max(1.5, n.value * k); y += n.h + pad; n.so = 0; n.ti = 0; }); });
+    const byName = Object.fromEntries(nodes.map((n) => [n.name, n]));
+    const order = (a, b) => byName[a].y - byName[b].y;
+    nodes.forEach((n) => {
+      links.filter((l) => l.source === n.name).sort((a, b) => order(a.target, b.target)).forEach((l) => { l.sy = n.y + n.so; n.so += l.value * k; });
+      links.filter((l) => l.target === n.name).sort((a, b) => order(a.source, b.source)).forEach((l) => { l.ty = n.y + n.ti; n.ti += l.value * k; });
+    });
+    const color = (l) => l.target === "Left within 7 days" ? "var(--color-bad)" : l.target === "Left in 8-30 days" ? "var(--cds-chart-status-critical)"
+      : l.stage === "issue to outcome" ? "var(--cds-chart-muted)" : dash.colors[0];
+    const opac = (l) => l.target === "Left in 8-30 days" ? 0.55 : l.stage === "team to issue" ? 0.22 : l.target === "Left within 7 days" ? 0.85 : 0.35;
+    const ribbon = (l) => { const s0 = byName[l.source], t0 = byName[l.target], x0 = s0.x + nodeW, x1 = t0.x, xm = (x0 + x1) / 2, h = Math.max(1, l.value * k);
+      return `M${x0},${l.sy}C${xm},${l.sy} ${xm},${l.ty} ${x1},${l.ty}L${x1},${l.ty + h}C${xm},${l.ty + h} ${xm},${l.sy + h} ${x0},${l.sy + h}Z`; };
+    const svg = d3.select(el).append("svg").attr("width", W).attr("height", H).attr("role", "img")
+      .attr("aria-label", "Flow of customers from the team handling the ticket, to the issue theme, to whether they left within 30 days");
+    const tip = window.ttTipper(el);
+    svg.append("g").selectAll("path").data(links).join("path").attr("d", ribbon).style("fill", color).style("opacity", opac)
+      .on("mousemove", function (ev, l) {
+        d3.select(this).style("opacity", 1);
+        tip.show(ev, [`${l.source} → ${l.target}`, `${fmt(l.value)} customers`, `${(100 * l.value / byName[l.source].value).toFixed(1)}% of ${l.source}`]);
+      })
+      .on("mouseleave", function (ev, l) { d3.select(this).style("opacity", opac(l)); tip.hide(); });
+    const ng = svg.append("g").selectAll("g").data(nodes).join("g");
+    ng.append("rect").attr("x", (n) => n.x).attr("y", (n) => n.y).attr("width", nodeW).attr("height", (n) => n.h).attr("rx", 2)
+      .style("fill", (n) => n.col === 2 ? color({target: n.name, stage: "issue to outcome"}) : "var(--color-fg-muted)")
+      .on("mousemove", (ev, n) => {
+        const left = n.col === 1 ? d3.sum(links.filter((l) => l.source === n.name && l.target.startsWith("Left")), (l) => l.value) : null;
+        tip.show(ev, [n.name, `${fmt(n.value)} customers (${(100 * n.value / total).toFixed(1)}% of all)`].concat(left != null ? [`${fmt(left)} left within 30 days (${(100 * left / n.value).toFixed(1)}%)`] : []));
+      })
+      .on("mouseleave", () => tip.hide());
+    ng.filter((n) => n.h >= 9 || n.col === 2).append("text").attr("class", "halo")
+      .attr("x", (n) => n.x + nodeW + 6).attr("y", (n) => n.y + n.h / 2).attr("dy", "0.35em").style("font-size", "12px")
+      .each(function (n) {
+        const t = d3.select(this);
+        t.append("tspan").text(n.name.replace("Return intent (couldn't raise a return)", "Couldn't raise a return") + " ");
+        t.append("tspan").attr("class", "muted").text(fmt(n.value));
+      });
+  });
+</script>
+
+<script>
+  const fmt = window.ttFmt;
+  // Rate charts: one row per group, dot = share who left within 30 days with its 95% range, tick = expected.
+  window.ttRate = (el, id, key, fixLabel) => {
+    const s = dash.data(id);
+    if (s.status !== "ok") { el.textContent = s.status === "error" ? "This chart didn't load." : "—"; return; }
+    el.replaceChildren();
+    const rows = s.data;
+    const W = el.clientWidth, rowH = 34, labelW = Math.min(250, Math.max(110, W * 0.36)), right = 92, H = rows.length * rowH + 26;
+    const x = d3.scaleLinear([0, Math.max(15, d3.max(rows, (r) => r.ci_high) * 1.05)], [labelW, W - right]).nice();
+    const svg = d3.select(el).append("svg").attr("width", W).attr("height", H).attr("role", "img")
+      .attr("aria-label", `Share who asked to leave within 30 days against expected, by ${key.replace("_", " ")}`);
+    const tip = window.ttTipper(el);
+    svg.append("g").attr("transform", `translate(0,${H - 20})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - labelW - right) / 70))).tickFormat((v) => v + "%"))
+      .call((a) => { a.select(".domain").remove(); a.selectAll("line").style("stroke", "var(--cds-chart-grid)").attr("y1", -(H - 26)); a.selectAll("text").attr("class", "muted"); });
+    const g = svg.selectAll("g.row").data(rows).join("g").attr("class", "row").attr("transform", (r, i) => `translate(0,${i * rowH + 4})`);
+    g.append("text").attr("x", 0).attr("y", 15).style("font-size", "12px").text((r) => fixLabel ? fixLabel(r[key]) : r[key])
+      .each(function () { const t = this; while (t.getComputedTextLength() > labelW - 10 && t.textContent.length > 4) t.textContent = t.textContent.slice(0, -2) + "…"; });
+    g.append("line").attr("x1", (r) => x(r.ci_low)).attr("x2", (r) => x(r.ci_high)).attr("y1", 11).attr("y2", 11).style("stroke", "var(--color-bad)").style("stroke-width", 2).style("opacity", 0.45);
+    g.append("line").attr("x1", (r) => x(r.expected_pct)).attr("x2", (r) => x(r.expected_pct)).attr("y1", 2).attr("y2", 20).style("stroke", "var(--color-fg-muted)").style("stroke-width", 3);
+    g.append("circle").attr("cx", (r) => x(r.churn_pct)).attr("cy", 11).attr("r", 6).style("fill", "var(--color-bad)");
+    g.append("rect").attr("x", 0).attr("y", 0).attr("width", W).attr("height", rowH - 4).style("fill", "transparent")
+      .on("mousemove", (ev, r) => tip.show(ev, [String(r[key]), `${r.churn_pct}% left within 30 days (${r.left_30d} of ${fmt(r.customers)})`,
+        `95% range ${r.ci_low}-${r.ci_high}%`, `expected ${r.expected_pct}% → ${r.x_expected}× expected`]))
+      .on("mouseleave", () => tip.hide());
+    const lab = g.append("text").attr("x", W - right + 8).attr("y", 15).style("font-size", "12px");
+    lab.append("tspan").style("font-weight", "600").attr("data-source", id).attr("data-field", "churn_pct").attr("data-where", (r) => `${key}=${encodeURIComponent(r[key])}`).text((r) => r.churn_pct + "%");
+    lab.append("tspan").attr("class", "muted").text(" · ");
+    lab.append("tspan").attr("class", "muted").attr("data-source", id).attr("data-field", "x_expected").attr("data-where", (r) => `${key}=${encodeURIComponent(r[key])}`).text((r) => r.x_expected);
+    lab.append("tspan").attr("class", "muted").text("×");
+  };
+  dash.draw("themeChart", (el) => window.ttRate(el, "themes", "theme", (v) => v.replace("Return intent (couldn't raise a return)", "Couldn't raise a return")));
+  dash.draw("speedChart", (el) => window.ttRate(el, "speed", "fix_time", (v) => v === "rejected" ? "Rejected" : "Fixed in " + v));
+  dash.draw("tenureChart", (el) => window.ttRate(el, "tenure", "tenure", (v) => ({"0-3m": "0-3 months", "3-6m": "3-6 months", "6-12m": "6-12 months", "12m+": "12+ months"})[v] || v));
+</script>
+
+<script>
+  const fmt = window.ttFmt;
+  dash.draw("timingChart", (el) => {
+    const s = dash.data("timing");
+    if (s.status !== "ok") { el.textContent = s.status === "error" ? "This chart didn't load." : "—"; return; }
+    el.replaceChildren();
+    const rows = s.data, W = el.clientWidth, H = 170, m = {t: 22, b: 26, l: 4, r: 4};
+    const x = d3.scaleBand(rows.map((r) => r.days_after_ticket), [m.l, W - m.r]).padding(0.3);
+    const y = d3.scaleLinear([0, d3.max(rows, (r) => r.customers) * 1.15], [H - m.b, m.t]);
+    const tot = d3.sum(rows, (r) => r.customers);
+    const svg = d3.select(el).append("svg").attr("width", W).attr("height", H).attr("role", "img").attr("aria-label", "Days between the ticket and the request to leave");
+    const tip = window.ttTipper(el);
+    svg.selectAll("rect").data(rows).join("rect").attr("x", (r) => x(r.days_after_ticket)).attr("width", x.bandwidth())
+      .attr("y", (r) => y(r.customers)).attr("height", (r) => y(0) - y(r.customers)).attr("rx", 3).style("fill", dash.colors[0])
+      .on("mousemove", (ev, r) => tip.show(ev, [r.days_after_ticket, `${fmt(r.customers)} customers`, `${(100 * r.customers / tot).toFixed(0)}% of those who left`]))
+      .on("mouseleave", () => tip.hide());
+    svg.selectAll("text.v").data(rows).join("text").attr("class", "v").attr("text-anchor", "middle").attr("x", (r) => x(r.days_after_ticket) + x.bandwidth() / 2)
+      .attr("y", (r) => y(r.customers) - 6).style("font-weight", "600").attr("data-source", "timing").attr("data-field", "customers")
+      .attr("data-where", (r) => `days_after_ticket=${encodeURIComponent(r.days_after_ticket)}`).text((r) => fmt(r.customers));
+    svg.selectAll("text.l").data(rows).join("text").attr("class", "l muted").attr("text-anchor", "middle").attr("x", (r) => x(r.days_after_ticket) + x.bandwidth() / 2)
+      .attr("y", H - 8).text((r) => r.days_after_ticket);
+  });
+</script>

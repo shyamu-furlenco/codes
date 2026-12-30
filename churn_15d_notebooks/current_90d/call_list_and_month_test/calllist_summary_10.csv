@@ -1,0 +1,19 @@
+model,cohort,policy,calls,customers called,repeat calls %,churners (90d),churners asking day 15+,caught,recall % (day 15+),customer precision %,useful calls per 100,caught 30+ days early,caught 45+ days early,median days early
+logistic regression,July (out-of-fold),A,8664,4009,53.7,2960,2846,1487,52.2,37.1,37.1,740,530,29.0
+logistic regression,July (out-of-fold),B,8664,8664,0.0,2960,2846,2040,71.7,23.5,23.5,1065,685,30.0
+logistic regression,July (out-of-fold),C,4009,4009,0.0,2960,2846,1487,52.2,37.1,37.1,740,530,29.0
+logistic regression,August (out-of-time),A,7753,3600,53.6,2621,2518,1291,51.3,35.9,37.7,700,494,33.0
+logistic regression,August (out-of-time),B,7753,7753,0.0,2621,2518,1756,69.7,22.6,22.6,955,607,33.0
+logistic regression,August (out-of-time),C,3600,3600,0.0,2621,2518,1291,51.3,35.9,35.9,700,494,33.0
+logistic regression,September 1-12 (out-of-time),A,3568,1624,54.5,1161,1116,595,53.3,36.6,39.0,319,243,33.0
+logistic regression,September 1-12 (out-of-time),B,3568,3568,0.0,1161,1116,815,73.0,22.8,22.8,425,284,31.0
+logistic regression,September 1-12 (out-of-time),C,1624,1624,0.0,1161,1116,595,53.3,36.6,36.6,319,243,33.0
+gradient boosting,July (out-of-fold),A,8664,3921,54.7,2960,2846,1463,51.4,37.3,37.3,723,535,29.0
+gradient boosting,July (out-of-fold),B,8664,8664,0.0,2960,2846,2026,71.2,23.4,23.4,1061,681,30.0
+gradient boosting,July (out-of-fold),C,3922,3922,0.0,2960,2846,1463,51.4,37.3,37.3,723,535,29.0
+gradient boosting,August (out-of-time),A,7753,3448,55.5,2621,2518,1284,51.0,37.2,38.5,667,476,31.0
+gradient boosting,August (out-of-time),B,7753,7753,0.0,2621,2518,1773,70.4,22.9,22.9,957,607,33.0
+gradient boosting,August (out-of-time),C,3449,3449,0.0,2621,2518,1284,51.0,37.2,37.2,667,476,31.0
+gradient boosting,September 1-12 (out-of-time),A,3568,1558,56.3,1161,1116,584,52.3,37.5,39.7,304,229,31.5
+gradient boosting,September 1-12 (out-of-time),B,3568,3568,0.0,1161,1116,804,72.0,22.5,22.5,439,300,34.0
+gradient boosting,September 1-12 (out-of-time),C,1558,1558,0.0,1161,1116,584,52.3,37.5,37.5,304,229,31.5
